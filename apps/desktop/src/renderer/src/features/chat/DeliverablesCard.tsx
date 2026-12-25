@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
+  Eye,
   ExternalLink,
   File,
   FolderOpen,
@@ -14,6 +15,8 @@ import { useI18n } from '../../i18n/i18n'
 import { type ChatBlock, useChatState } from '../../store/chat'
 import { useToast } from '../../components/ToastProvider'
 import type { DeliverableInfo } from '../../../../shared/deliverables'
+import { previewKindOfName } from '../../../../shared/preview'
+import { usePreviewOptional } from '../preview/PreviewContext'
 
 /**
  * 交付卡（present_files 成功后，回合结束时排在回复末尾，见 DeliveryCards）：模型交付给用户的成品文件，每个一行——
@@ -55,6 +58,7 @@ export function DeliverablesCard({
 }): React.JSX.Element {
   const { t } = useI18n()
   const toast = useToast()
+  const previewCtl = usePreviewOptional()
   const { currentSessionId: sessionId } = useChatState()
   const [files, setFiles] = useState<DeliverableInfo[]>(() => placeholders(block.args))
   const [loaded, setLoaded] = useState(false)
@@ -185,6 +189,8 @@ export function DeliverablesCard({
         {shown.map((f, i) => {
           const missing = loaded && f.size === null
           const canOpen = loaded && !missing && f.openable
+          const pKind = previewKindOfName(f.name)
+          const canPreview = Boolean(previewCtl && loaded && !missing && pKind)
           const thumb = thumbs[i]
           // 点整行：能打开就打开，否则在文件夹中显示（可执行 / 脚本类文件不直接打开）。
           const primary = (): void => (canOpen ? open(i) : reveal(i))
@@ -212,6 +218,28 @@ export function DeliverablesCard({
                 </span>
               </button>
               <span className="deliv__actions">
+                {canPreview && pKind && (
+                  <button
+                    type="button"
+                    className="deliv__act"
+                    onClick={() =>
+                      previewCtl?.openPreview({
+                        id: `deliv:${sessionId}:${block.id}:${i}`,
+                        source: 'deliverable',
+                        sessionId,
+                        toolUseId: block.id,
+                        index: i,
+                        kind: pKind,
+                        title: f.name,
+                        openable: f.openable
+                      })
+                    }
+                    title={t('preview.openPreview')}
+                    aria-label={t('preview.openPreview')}
+                  >
+                    <Eye size={14} />
+                  </button>
+                )}
                 {canOpen && (
                   <button
                     type="button"

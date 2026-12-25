@@ -34,7 +34,9 @@ import { LiveConversation } from './Conversation'
 import { type SlashCommand, type ComposerPrefill, restoreToComposer } from './Composer'
 import { type EditorState, ProfileView, PersonaEditor } from './ProfileView'
 import { type SettingsInit, Settings } from './SettingsPane'
-import { SideChatPane, useSideChatController } from './SideChatPane'
+import { useSideChatController } from './SideChatPane'
+import { PreviewProvider } from '../features/preview/PreviewContext'
+import { RightSideDock } from './ArtifactPreviewPane'
 
 /**
  * 「对话优先」外壳（已接真实 store）。
@@ -728,8 +730,12 @@ export function ChatFirstShell(): React.JSX.Element {
             ) : noThreads ? (
               <QuickStart personas={personas} onStart={startWith} />
             ) : (
-              <div className="cf-convwrap">
-                <LiveConversation
+              <PreviewProvider
+                currentSessionId={currentSessionId}
+                aliveSessionIds={aliveSessionIds}
+              >
+                <div className="cf-convwrap">
+                  <LiveConversation
                   // 成员记录里助手消息是成员说的：头像与名字用成员的身份。
                   owner={memberOf ? memberPersona(memberOf.member, personas, defaultPersona) : owner}
                   currentSessionId={currentSessionId}
@@ -791,12 +797,13 @@ export function ChatFirstShell(): React.JSX.Element {
                       : undefined
                   }
                 />
-                <SideChatPane
-                  controller={sideChat}
-                  viewportW={viewport.w}
-                  leftOccupied={railW + (collapsed ? 0 : sidebarShown)}
-                />
-              </div>
+                  <RightSideDock
+                    sideChat={sideChat}
+                    viewportW={viewport.w}
+                    leftOccupied={railW + (collapsed ? 0 : sidebarShown)}
+                  />
+                </div>
+              </PreviewProvider>
             )}
           </>
         )}

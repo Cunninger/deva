@@ -76,6 +76,7 @@ import {
   type StoredSession
 } from './chat-store'
 import { attachmentImage } from './attachment-image'
+import { clearSessionPreviews } from './preview-protocol'
 import { isEn } from '../locale'
 import { closeSessionPages, setBrowserSessionBusyCheck, setSessionAborter } from './browser'
 import {
@@ -419,6 +420,7 @@ function purgeSession(sessionId: string): void {
   abortSessionSideChats(sessionId)
   cancelBackground(sessionId)
   closeSessionPages(sessionId)
+  clearSessionPreviews(sessionId)
   clearSessionPermissions(sessionId)
   deleteStoredSession(sessionId)
   pendingUndo.delete(sessionId)

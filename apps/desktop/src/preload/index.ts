@@ -2,6 +2,14 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { EffortLevel } from '../shared/effort'
 import type { UpdateState } from '../shared/update'
 import type { DeliverableInfo } from '../shared/deliverables'
+import type {
+  PreviewDeliverableRef,
+  PreviewInlineRequest,
+  PreviewKind,
+  PreviewOpenError,
+  PreviewOpenResult,
+  PreviewReadResult
+} from '../shared/preview'
 import type { PhoneLinkResult, PhonePairedEvent, PhoneQrResult, PhoneState, PhoneVia } from '../shared/phone'
 import type { AgentDraft, AutotaskDraft } from '../shared/drafts'
 import type { BrowserLiveFrame, BrowserUiState } from '../shared/browser'
@@ -204,6 +212,14 @@ export interface MemberMeta {
 
 /** 名片草稿（角色 / 定时任务）：主进程与渲染层共用 shared/drafts.ts。 */
 export type { AgentDraft, AutotaskDraft }
+export type {
+  PreviewDeliverableRef,
+  PreviewInlineRequest,
+  PreviewKind,
+  PreviewOpenError,
+  PreviewOpenResult,
+  PreviewReadResult
+}
 
 /** 回滚列表里每轮自身的改动量（与 services/checkpoints.ts 的 RewindTurnStat 对齐）。 */
 export interface RewindTurnStat {
@@ -1171,6 +1187,18 @@ const api = {
     /** 在系统文件管理器中显示并选中该文件。 */
     reveal: (sessionId: string, toolUseId: string, index: number): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke('deliverables:reveal', sessionId, toolUseId, index)
+  },
+  /**
+   * 轻量 Artifacts 隔离预览（HTML / Mermaid / SVG / Markdown）。
+   * 交付文件只传 (sessionId, toolUseId, index)，路径由主进程经 deliveredPath 解析并严格限制在入口目录内。
+   */
+  preview: {
+    registerInline: (req: PreviewInlineRequest): Promise<PreviewOpenResult> =>
+      ipcRenderer.invoke('preview:register-inline', req),
+    openDeliverable: (ref: PreviewDeliverableRef): Promise<PreviewOpenResult> =>
+      ipcRenderer.invoke('preview:open-deliverable', ref),
+    readDeliverable: (ref: PreviewDeliverableRef): Promise<PreviewReadResult> =>
+      ipcRenderer.invoke('preview:read-deliverable', ref)
   },
   /** 角色的默认工作区（没挂载工作区时的落点，见 main/services/role-home.ts）：角色编辑页用。 */
   workspace: {

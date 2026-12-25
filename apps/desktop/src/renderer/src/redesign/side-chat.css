@@ -81,6 +81,17 @@
   min-width: 0;
 }
 
+/* Windows / Linux 窗口右上角原生控件叠加区（约 138px）：当右侧面板（侧边提问或实时预览）展开并紧贴窗口右缘时，
+   主对话顶栏不再位于窗口右上角，释放其 140px 右留白并转移至最右侧面板顶栏，防止面板关闭/操作按钮被原生窗口控件遮挡。 */
+.cf-shell:not(.is-mac) .cf-convwrap:has(> .cf-sidechat:not([hidden]), > .cf-rightpane:not([hidden])) .cf-conv__head {
+  padding-right: var(--space-4);
+}
+
+.cf-shell:not(.is-mac) .cf-sidechat__head,
+.cf-shell:not(.is-mac) .cf-rightpane__head {
+  padding-right: 144px;
+}
+
 /* 右侧侧边聊天面板（SideChatPane） */
 .cf-sidechat {
   position: relative;
@@ -93,6 +104,10 @@
   background: var(--bg-subtle, var(--bg));
   border-left: 1px solid var(--border);
   animation: cf-sidechat-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cf-sidechat[hidden] {
+  display: none !important;
 }
 
 @keyframes cf-sidechat-in {

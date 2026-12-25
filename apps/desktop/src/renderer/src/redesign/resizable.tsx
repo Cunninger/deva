@@ -15,6 +15,8 @@ export interface Layout {
   composerHeight?: number
   /** 右侧侧边聊天面板宽（px）；缺省 = SIDECHAT_DEFAULT。 */
   sideChatWidth?: number
+  /** 右侧实时预览抽屉宽（px）；缺省 = PREVIEW_DEFAULT。 */
+  previewWidth?: number
 }
 
 export const SIDEBAR_DEFAULT = 300
@@ -37,7 +39,10 @@ const COMPOSER_MAX_RATIO = 0.45
 export const SIDECHAT_DEFAULT = 380
 export const SIDECHAT_MIN = 280
 export const SIDECHAT_MAX = 560
-/** 侧边聊天展开时给主对话区至少留出的宽度。 */
+export const PREVIEW_DEFAULT = 480
+export const PREVIEW_MIN = 320
+export const PREVIEW_MAX = 760
+/** 侧边聊天或预览抽屉展开时给主对话区至少留出的宽度。 */
 const MAIN_WITH_SIDECHAT_MIN = 380
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi)
@@ -61,6 +66,15 @@ export function clampSideChat(w: number, viewportW: number, leftOccupied: number
     Math.min(SIDECHAT_MAX, viewportW - leftOccupied - MAIN_WITH_SIDECHAT_MIN)
   )
   return clamp(Math.round(w), SIDECHAT_MIN, hi)
+}
+
+/** 按当前窗口宽与左侧已占宽度夹取右侧实时预览面板宽：下限优先。 */
+export function clampPreview(w: number, viewportW: number, leftOccupied: number): number {
+  const hi = Math.max(
+    PREVIEW_MIN,
+    Math.min(PREVIEW_MAX, viewportW - leftOccupied - MAIN_WITH_SIDECHAT_MIN)
+  )
+  return clamp(Math.round(w), PREVIEW_MIN, hi)
 }
 
 export function loadLayout(): Layout {

@@ -28,6 +28,7 @@ import { registerTerminalIpc } from './services/terminal'
 import { registerGitIpc } from './services/git'
 import { registerClipboardIpc } from './services/clipboard'
 import { registerDeliverablesIpc } from './services/deliverables'
+import { registerPreviewProtocolAndIpc, registerPreviewScheme } from './services/preview-protocol'
 import { registerRoleHomeIpc } from './services/role-home'
 import { registerTasksIpc } from './services/tasks'
 import { startScheduler } from './services/scheduler'
@@ -70,6 +71,8 @@ function ensureLinuxPasswordStore(): void {
 
 // 必须早于 app ready：Chromium 在初始化 OSCrypt 时读一次，之后再改就没用了
 ensureLinuxPasswordStore()
+// 必须早于 app ready：声明 deva-preview:// 为隔离沙箱预览特权协议
+registerPreviewScheme()
 
 // 内置浏览器：收起的「Deva 浏览器」窗口挪在屏幕外继续运行（隐藏的窗口不渲染，Deva 没法截图、点击、输入）。
 // Chromium 默认会把完全看不见的窗口判为被遮挡而停止绘制，这里关掉这项检测（实测关掉后屏幕外窗口照常工作）。
@@ -172,9 +175,11 @@ function createWindow(): void {
     }
   })
 
-  // 外链一律走系统浏览器，且拦截应用内导航
+  // 外链一律走系统浏览器（仅放行 http/https 安全协议），且拦截应用内导航
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (/^https?:\/\//i.test(details.url)) {
+      void shell.openExternal(details.url)
+    }
     return { action: 'deny' }
   })
 
@@ -389,6 +394,8 @@ if (!app.requestSingleInstanceLock()) {
 
   // 交付卡（present_files）：文件信息与缩略图、用默认应用打开、在文件夹中显示（只作用于该对话里交付的文件）
   registerDeliverablesIpc()
+  // 轻量 Artifacts 隔离预览协议（deva-preview://）与令牌注册 IPC
+  registerPreviewProtocolAndIpc()
 
   // 角色的默认工作区（没挂载工作区时的落点）：角色编辑页「工作区」一栏用
   registerRoleHomeIpc()

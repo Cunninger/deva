@@ -1662,6 +1662,34 @@ const zhCN: MessageTree = {
     pinPreview: '固定（点别处不收起）',
     unpinPreview: '取消固定',
     count: '{n} 个网页'
+  },
+  preview: {
+    title: '实时预览',
+    tabPreview: '预览',
+    tabCode: '代码',
+    tabSideChat: '侧边提问',
+    openPreview: '预览',
+    expandRight: '在右侧面板展开',
+    reload: '刷新预览',
+    openExternal: '在默认应用中打开',
+    close: '关闭预览',
+    resize: '拖动调整预览面板宽度（双击恢复默认）',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    zoomReset: '重置缩放',
+    bgAuto: '底色：跟随外观',
+    bgLight: '底色：浅色白底',
+    bgGrid: '底色：透明棋盘格',
+    loading: '正在加载预览…',
+    mermaidLoading: '正在渲染图表…',
+    mermaidUpdating: '更新中…',
+    mermaidError: '图表语法暂不完整或有误，以下为原始源码',
+    svgError: '无法解析有效的 SVG 图形，以下为原始源码',
+    loadFailed: '预览加载失败',
+    missing: '文件已不存在或已被移动',
+    tooLarge: '内容体积超出实时预览上限，请用默认应用打开',
+    truncated: '内容较长，仅预览前段内容',
+    sandboxBadge: '隔离沙箱'
   }
 }
 
@@ -3306,6 +3334,34 @@ const en: MessageTree = {
     pinPreview: 'Pin (stays open when you click elsewhere)',
     unpinPreview: 'Unpin',
     count: '{n} pages'
+  },
+  preview: {
+    title: 'Live Preview',
+    tabPreview: 'Preview',
+    tabCode: 'Code',
+    tabSideChat: 'Side Chat',
+    openPreview: 'Preview',
+    expandRight: 'Expand in right pane',
+    reload: 'Reload preview',
+    openExternal: 'Open in default app',
+    close: 'Close preview',
+    resize: 'Drag to resize preview pane (double-click to reset)',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    zoomReset: 'Reset zoom',
+    bgAuto: 'Background: Theme',
+    bgLight: 'Background: Light',
+    bgGrid: 'Background: Checkerboard',
+    loading: 'Loading preview…',
+    mermaidLoading: 'Rendering diagram…',
+    mermaidUpdating: 'Updating…',
+    mermaidError: 'Diagram syntax is incomplete or invalid; showing raw source',
+    svgError: 'Could not parse valid SVG markup; showing raw source',
+    loadFailed: 'Failed to load preview',
+    missing: 'File no longer exists or was moved',
+    tooLarge: 'Content exceeds live preview size limit; open in default app instead',
+    truncated: 'Content truncated for preview',
+    sandboxBadge: 'Sandboxed'
   }
 }
 

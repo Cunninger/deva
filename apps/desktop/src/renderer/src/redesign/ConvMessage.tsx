@@ -240,7 +240,7 @@ function UserText({ text }: { text: string }): React.JSX.Element {
  * 以及还在等用户处置的问答、计划、挂载卡。
  */
 const NO_HOLD =
-  '.msg__process [aria-expanded="true"], .ask:not(.is-answered), .msg__plan:not(.is-decided), .msg__mount:not(.is-decided)'
+  '.msg__process [aria-expanded="true"], .ask:not(.is-answered), .msg__plan:not(.is-decided), .msg__mount:not(.is-decided), .md-code--preview'
 
 /** 成员交差回复的标题行（见 Conversation reportOf）。 */
 export interface MemberReportHead {

@@ -1,9 +1,15 @@
-import { memo, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, memo, useMemo, useRef, useState, type ReactNode } from 'react'
 import ReactMarkdown, { type Components, type Options } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import { Copy, Check } from 'lucide-react'
+import { previewKindOfFence } from '../../../../shared/preview'
 import { useI18n } from '../../i18n/i18n'
+import { HtmlSandboxFrame } from '../preview/HtmlSandboxFrame'
+import { MermaidBlock } from '../preview/MermaidBlock'
+import { usePreviewOptional } from '../preview/PreviewContext'
+import { ExpandRightButton, SvgPreview } from '../preview/SvgPreview'
+import '../preview/preview.css'
 
 /**
  * 助手消息的 Markdown 渲染（GFM + 代码高亮），对齐 DeepSeek/Codex 观感。
@@ -50,65 +56,151 @@ export function CopyButton({ getText }: { getText: () => string }): React.JSX.El
   )
 }
 
-/** DeepSeek 式代码块：顶部「语言名 + 复制」条 + 高亮正文（横向可滚）。 */
+/** 从 rehype-highlight 处理后的 React 节点树中无损还原原始代码纯文本。 */
+function extractCodeText(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(extractCodeText).join('')
+  if (isValidElement<{ children?: ReactNode }>(node)) return extractCodeText(node.props.children)
+  return ''
+}
+
+let inlinePreviewSeq = 0
+
+/** DeepSeek 式代码块：顶部「语言名 + 预览/复制」条 + 高亮正文或行内图形（Mermaid / SVG）。 */
 function CodeBlock({
   lang,
   codeClassName,
+  muted,
   children
 }: {
   lang?: string
   codeClassName: string
+  muted?: boolean
   children: ReactNode
 }): React.JSX.Element {
+  const { t } = useI18n()
   const codeRef = useRef<HTMLElement>(null)
+  const previewCtl = usePreviewOptional()
+  const rawCode = useMemo(() => extractCodeText(children).replace(/\n$/, ''), [children])
+  const previewKind = muted ? null : previewKindOfFence(lang, rawCode)
+  const isInlinePreview =
+    previewKind === 'mermaid' || previewKind === 'svg' || previewKind === 'html'
+  const [mode, setMode] = useState<'preview' | 'code'>('preview')
+  const idRef = useRef<string>('')
+  if (!idRef.current) idRef.current = `inline-${++inlinePreviewSeq}`
+
+  const showPreview = isInlinePreview && mode === 'preview'
+
+  const openInRightDrawer = (): void => {
+    if (!previewCtl || !previewKind) return
+    const title =
+      previewKind === 'html' ? 'HTML' : previewKind === 'mermaid' ? 'Mermaid' : 'SVG'
+    previewCtl.openPreview({
+      id: idRef.current,
+      source: 'inline',
+      sessionId: previewCtl.currentSessionId,
+      kind: previewKind,
+      title,
+      code: rawCode
+    })
+  }
 
   return (
-    <div className="md-code">
+    <div className={`md-code${showPreview ? ' md-code--preview' : ''}`}>
       <div className="md-code__head">
         <span className="md-code__lang">{lang || 'text'}</span>
-        <CopyButton getText={() => codeRef.current?.textContent ?? ''} />
+        <div className="md-code__actions">
+          {isInlinePreview && (
+            <div className="md-code__seg" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'preview'}
+                className={`md-code__segbtn${mode === 'preview' ? ' is-active' : ''}`}
+                onClick={() => setMode('preview')}
+              >
+                {t('preview.tabPreview')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'code'}
+                className={`md-code__segbtn${mode === 'code' ? ' is-active' : ''}`}
+                onClick={() => setMode('code')}
+              >
+                {t('preview.tabCode')}
+              </button>
+            </div>
+          )}
+          {isInlinePreview && previewCtl && <ExpandRightButton onClick={openInRightDrawer} />}
+          <CopyButton getText={() => rawCode || codeRef.current?.textContent || ''} />
+        </div>
       </div>
-      <pre className="md-code__body">
-        <code ref={codeRef} className={codeClassName}>
-          {children}
-        </code>
-      </pre>
+      {showPreview ? (
+        previewKind === 'mermaid' ? (
+          <MermaidBlock code={rawCode} compact />
+        ) : previewKind === 'svg' ? (
+          <SvgPreview code={rawCode} compact />
+        ) : (
+          <HtmlSandboxFrame
+            source={{
+              mode: 'inline',
+              sessionId: previewCtl?.currentSessionId ?? '',
+              html: rawCode,
+              title: 'HTML'
+            }}
+            compact
+          />
+        )
+      ) : (
+        <pre className="md-code__body">
+          <code ref={codeRef} className={codeClassName}>
+            {children}
+          </code>
+        </pre>
+      )}
     </div>
   )
 }
 
-/** 组件覆写表（模块级常量，稳定引用）。 */
-const components: Components = {
-  // 外链统一新窗口 → 主进程 windowOpenHandler 拦下并走系统浏览器；应用内不导航。
-  a({ href, children }) {
-    return (
-      <a href={href} target="_blank" rel="noreferrer noopener">
-        {children}
-      </a>
-    )
-  },
-  // pre 只用于围栏代码块；这里解包，让 CodeBlock 自带的 pre 不被套两层。
-  pre({ children }) {
-    return <>{children}</>
-  },
-  code({ className, children }) {
-    const cls = className ?? ''
-    const match = /language-([\w-]+)/.exec(cls)
-    if (!isBlockCode(cls, children)) {
-      return <code className="md-inline">{children}</code>
+/** 构建模块级稳定组件覆写表（按 muted 固定两份引用，避免流式重渲染期间卸载内部状态）。 */
+function makeComponents(muted: boolean): Components {
+  return {
+    // 外链统一新窗口 → 主进程 windowOpenHandler 拦下并走系统浏览器；应用内不导航。
+    a({ href, children }) {
+      return (
+        <a href={href} target="_blank" rel="noreferrer noopener">
+          {children}
+        </a>
+      )
+    },
+    // pre 只用于围栏代码块；这里解包，让 CodeBlock 自带的 pre 不被套两层。
+    pre({ children }) {
+      return <>{children}</>
+    },
+    code({ className, children }) {
+      const cls = className ?? ''
+      const match = /language-([\w-]+)/.exec(cls)
+      if (!isBlockCode(cls, children)) {
+        return <code className="md-inline">{children}</code>
+      }
+      return (
+        <CodeBlock lang={match?.[1]} codeClassName={cls} muted={muted}>
+          {children}
+        </CodeBlock>
+      )
     }
-    return (
-      <CodeBlock lang={match?.[1]} codeClassName={cls}>
-        {children}
-      </CodeBlock>
-    )
   }
 }
+
+const normalComponents = makeComponents(false)
+const mutedComponents = makeComponents(true)
 
 const remarkPlugins: Options['remarkPlugins'] = [remarkGfm]
 const rehypePlugins: Options['rehypePlugins'] = [[rehypeHighlight, { ignoreMissing: true }]]
 
-/** 渲染一段 Markdown。muted：思考块用弱化配色。 */
+/** 渲染一段 Markdown。muted：思考块用弱化配色（不自动展开行内图表预览）。 */
 export const Markdown = memo(function Markdown({
   text,
   muted
@@ -121,7 +213,7 @@ export const Markdown = memo(function Markdown({
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         rehypePlugins={rehypePlugins}
-        components={components}
+        components={muted ? mutedComponents : normalComponents}
       >
         {text}
       </ReactMarkdown>

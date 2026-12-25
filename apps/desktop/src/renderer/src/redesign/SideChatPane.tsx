@@ -296,11 +296,17 @@ export function useSideChatController(
 export function SideChatPane({
   controller,
   viewportW,
-  leftOccupied
+  leftOccupied,
+  headerLead,
+  hidden = false
 }: {
   controller: SideChatController
   viewportW: number
   leftOccupied: number
+  /** 当右侧预览抽屉与侧边提问同时有内容时，由外层传入双标签切换器替换静态标题。 */
+  headerLead?: React.ReactNode
+  /** 共享右侧槽位当前激活预览标签时保持挂载并隐藏，保留滚动位置与输入框状态。 */
+  hidden?: boolean
 }): React.JSX.Element | null {
   const { t } = useI18n()
   const { thread, focusNonce, close, clear, setQuote, setDraft, send, stop } = controller
@@ -315,9 +321,9 @@ export function SideChatPane({
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const quoteCardRef = useRef<HTMLDivElement>(null)
 
-  // 点击「在侧边聊天中提问」或清空后自动聚焦输入框。
+  // 点击「在侧边聊天中提问」或清空后自动聚焦输入框（隐藏态不抢夺预览区焦点）。
   useEffect(() => {
-    if (!thread.open) return
+    if (!thread.open || hidden) return
     const raf = requestAnimationFrame(() => {
       const el = inputRef.current
       if (!el) return
@@ -326,7 +332,7 @@ export function SideChatPane({
       el.setSelectionRange(len, len)
     })
     return () => cancelAnimationFrame(raf)
-  }, [thread.open, focusNonce])
+  }, [thread.open, hidden, focusNonce])
 
   // 输入框自适应高度。
   useLayoutEffect(() => {
@@ -351,7 +357,7 @@ export function SideChatPane({
   const canClear = streaming || thread.messages.length > 0
 
   return (
-    <aside className="cf-sidechat" style={{ width: `${shownWidth}px` }}>
+    <aside className="cf-sidechat" hidden={hidden} style={{ width: `${shownWidth}px` }}>
       <ResizeHandle
         axis="x"
         invert
@@ -367,10 +373,12 @@ export function SideChatPane({
       />
 
       <header className="cf-sidechat__head">
-        <div className="cf-sidechat__title">
-          <MessageSquareQuote size={15} />
-          <span>{t('cf.sideChatTitle')}</span>
-        </div>
+        {headerLead ?? (
+          <div className="cf-sidechat__title">
+            <MessageSquareQuote size={15} />
+            <span>{t('cf.sideChatTitle')}</span>
+          </div>
+        )}
         <div className="cf-sidechat__actions">
           <button
             type="button"
