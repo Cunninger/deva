@@ -251,6 +251,27 @@ export interface ChatTitleGeneratingEvent {
   updated?: boolean
 }
 
+/** 侧边聊天单条消息（纯文本多轮上下文，不含附件与工具调用）。 */
+export interface SideChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+/** 发起一轮侧边聊天流式问答（不落盘、不污染主对话历史、不挂载工具）。见 chat:side-ask。 */
+export interface SideChatAskRequest {
+  requestId: string
+  sessionId: string
+  messages: SideChatMessage[]
+  /** 尚未落库草稿会话的当前选定模型兜底引用（"providerId:modelId"）。 */
+  modelRef?: string
+}
+
+/** 侧边聊天流式事件（主进程经 chat:side-event 推给渲染层）。 */
+export type SideChatStreamEvent =
+  | { requestId: string; sessionId: string; type: 'text_delta'; text: string }
+  | { requestId: string; sessionId: string; type: 'error'; message: string }
+  | { requestId: string; sessionId: string; type: 'done'; aborted?: boolean }
+
 /** 归档 / 取消归档对话（立即落库）。见 chat:set-archived。 */
 export interface ChatSetArchivedRequest {
   sessionId: string

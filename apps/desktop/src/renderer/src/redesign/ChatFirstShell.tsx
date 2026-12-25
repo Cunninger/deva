@@ -34,6 +34,7 @@ import { LiveConversation } from './Conversation'
 import { type SlashCommand, type ComposerPrefill, restoreToComposer } from './Composer'
 import { type EditorState, ProfileView, PersonaEditor } from './ProfileView'
 import { type SettingsInit, Settings } from './SettingsPane'
+import { SideChatPane, useSideChatController } from './SideChatPane'
 
 /**
  * 「对话优先」外壳（已接真实 store）。
@@ -227,6 +228,12 @@ export function ChatFirstShell(): React.JSX.Element {
    * quote：放进输入框顶部的引用条（右键「引用」），不动输入的文字。
    */
   const [composerPrefill, setComposerPrefill] = useState<ComposerPrefill | null>(null)
+  const aliveSessionIds = useMemo(() => {
+    const ids = new Set(storedSessions.map((s) => s.id))
+    if (draftSession) ids.add(draftSession.id)
+    return ids
+  }, [storedSessions, draftSession])
+  const sideChat = useSideChatController(currentSessionId, aliveSessionIds, currentBinding.model)
 
   /** 兜底身份：优先 general，其次首个（花名册非空时）。 */
   const defaultPersona = useMemo(
@@ -721,67 +728,75 @@ export function ChatFirstShell(): React.JSX.Element {
             ) : noThreads ? (
               <QuickStart personas={personas} onStart={startWith} />
             ) : (
-              <LiveConversation
-                // 成员记录里助手消息是成员说的：头像与名字用成员的身份。
-                owner={memberOf ? memberPersona(memberOf.member, personas, defaultPersona) : owner}
-                currentSessionId={currentSessionId}
-                focusRoot={currentBinding.focusRoot}
-                onOpenProfile={openProfile}
-                onSend={send}
-                onStop={stop}
-                onMount={mountFocus}
-                onAsk={respondAsk}
-                onPlan={respondPlan}
-                onMountReq={respondMount}
-                onOpenProposal={openProposal}
-                onOpenAutotask={openAutotask}
-                onDeleteTurns={deleteTurnsWithConfirm}
-                archived={!!railSessions.find((s) => s.id === currentSessionId)?.archived}
-                onUnarchive={() => setArchived(currentSessionId, false)}
-                attention={sessionStates[currentSessionId]?.attention ?? false}
-                prefill={composerPrefill}
-                onPrefill={(text, quote) => setComposerPrefill({ text, nonce: Date.now(), quote })}
-                onPrefillConsumed={() => setComposerPrefill(null)}
-                members={currentMembers}
-                formerMembers={formerMembers}
-                sessionStates={sessionStates}
-                mentionables={mentionables}
-                onOpenMember={(id) => selectSession(id)}
-                onRemoveMember={(m) => removeMemberFrom(currentSessionId, m)}
-                pendingCards={pendingCards}
-                boundTasks={taskOf || memberOf ? [] : boundTasks.filter((x) => x.ownerSessionId === currentSessionId)}
-                taskPersonaOf={taskPersonaOf}
-                onOpenTask={(task) => selectSession(task.sessionId)}
-                onRunTask={runBoundTask}
-                onToggleTask={toggleBoundTask}
-                onDeleteTask={deleteBoundTask}
-                onEditTask={(task) => setEditTaskId(task.id)}
-                taskView={
-                  taskOf
-                    ? {
-                        task: taskOf.task,
-                        owner: personas.find((p) => p.id === taskOf.parent.personaId) ?? defaultPersona,
-                        onBack: () => selectSession(taskOf.parent.id),
-                        backAlert: !!(
-                          sessionStates[taskOf.parent.id]?.unread || sessionStates[taskOf.parent.id]?.attention
-                        )
-                      }
-                    : undefined
-                }
-                memberView={
-                  memberOf
-                    ? {
-                        entry: toMemberEntry(memberOf.member),
-                        owner,
-                        mainRoot: memberOf.parent.focusRoot ?? null,
-                        onBack: () => selectSession(memberOf.parent.id),
-                        backAlert: !!(
-                          sessionStates[memberOf.parent.id]?.unread || sessionStates[memberOf.parent.id]?.attention
-                        )
-                      }
-                    : undefined
-                }
-              />
+              <div className="cf-convwrap">
+                <LiveConversation
+                  // 成员记录里助手消息是成员说的：头像与名字用成员的身份。
+                  owner={memberOf ? memberPersona(memberOf.member, personas, defaultPersona) : owner}
+                  currentSessionId={currentSessionId}
+                  focusRoot={currentBinding.focusRoot}
+                  onOpenProfile={openProfile}
+                  onSend={send}
+                  onStop={stop}
+                  onMount={mountFocus}
+                  onAsk={respondAsk}
+                  onPlan={respondPlan}
+                  onMountReq={respondMount}
+                  onOpenProposal={openProposal}
+                  onOpenAutotask={openAutotask}
+                  onDeleteTurns={deleteTurnsWithConfirm}
+                  archived={!!railSessions.find((s) => s.id === currentSessionId)?.archived}
+                  onUnarchive={() => setArchived(currentSessionId, false)}
+                  attention={sessionStates[currentSessionId]?.attention ?? false}
+                  prefill={composerPrefill}
+                  onPrefill={(text, quote) => setComposerPrefill({ text, nonce: Date.now(), quote })}
+                  onPrefillConsumed={() => setComposerPrefill(null)}
+                  onAskSideChat={sideChat.openWithQuote}
+                  members={currentMembers}
+                  formerMembers={formerMembers}
+                  sessionStates={sessionStates}
+                  mentionables={mentionables}
+                  onOpenMember={(id) => selectSession(id)}
+                  onRemoveMember={(m) => removeMemberFrom(currentSessionId, m)}
+                  pendingCards={pendingCards}
+                  boundTasks={taskOf || memberOf ? [] : boundTasks.filter((x) => x.ownerSessionId === currentSessionId)}
+                  taskPersonaOf={taskPersonaOf}
+                  onOpenTask={(task) => selectSession(task.sessionId)}
+                  onRunTask={runBoundTask}
+                  onToggleTask={toggleBoundTask}
+                  onDeleteTask={deleteBoundTask}
+                  onEditTask={(task) => setEditTaskId(task.id)}
+                  taskView={
+                    taskOf
+                      ? {
+                          task: taskOf.task,
+                          owner: personas.find((p) => p.id === taskOf.parent.personaId) ?? defaultPersona,
+                          onBack: () => selectSession(taskOf.parent.id),
+                          backAlert: !!(
+                            sessionStates[taskOf.parent.id]?.unread || sessionStates[taskOf.parent.id]?.attention
+                          )
+                        }
+                      : undefined
+                  }
+                  memberView={
+                    memberOf
+                      ? {
+                          entry: toMemberEntry(memberOf.member),
+                          owner,
+                          mainRoot: memberOf.parent.focusRoot ?? null,
+                          onBack: () => selectSession(memberOf.parent.id),
+                          backAlert: !!(
+                            sessionStates[memberOf.parent.id]?.unread || sessionStates[memberOf.parent.id]?.attention
+                          )
+                        }
+                      : undefined
+                  }
+                />
+                <SideChatPane
+                  controller={sideChat}
+                  viewportW={viewport.w}
+                  leftOccupied={railW + (collapsed ? 0 : sidebarShown)}
+                />
+              </div>
             )}
           </>
         )}

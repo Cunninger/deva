@@ -21,6 +21,9 @@ import type {
   ChatGenerateTitleRequest,
   ChatGenerateTitleResponse,
   ChatTitleGeneratingEvent,
+  SideChatMessage,
+  SideChatAskRequest,
+  SideChatStreamEvent,
   ChatRemoteChange,
   AttachmentChip,
   HandoffInfo,
@@ -58,6 +61,9 @@ export type {
   ChatGenerateTitleRequest,
   ChatGenerateTitleResponse,
   ChatTitleGeneratingEvent,
+  SideChatMessage,
+  SideChatAskRequest,
+  SideChatStreamEvent,
   ChatRemoteChange,
   AttachmentChip,
   HandoffInfo,
@@ -937,6 +943,18 @@ const api = {
       const listener = (_e: unknown, ev: ChatTitleGeneratingEvent): void => cb(ev)
       ipcRenderer.on('chat:title-generating', listener)
       return () => ipcRenderer.removeListener('chat:title-generating', listener)
+    },
+    /** 发起一轮侧边聊天流式问答（纯内存、无工具、不改主对话历史）。 */
+    sideAsk: (req: SideChatAskRequest): Promise<{ ok: boolean; reason?: 'no-model' | 'empty' }> =>
+      ipcRenderer.invoke('chat:side-ask', req),
+    /** 中止进行中的侧边聊天流式请求。 */
+    sideAbort: (requestId: string): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke('chat:side-abort', requestId),
+    /** 订阅侧边聊天流式事件；返回取消订阅函数。 */
+    onSideEvent: (cb: (ev: SideChatStreamEvent) => void): (() => void) => {
+      const listener = (_e: unknown, ev: SideChatStreamEvent): void => cb(ev)
+      ipcRenderer.on('chat:side-event', listener)
+      return () => ipcRenderer.removeListener('chat:side-event', listener)
     },
     /** 正在看这个对话：记为已读（与手机共用，手机上的红点随之消掉）。 */
     markRead: (sessionId: string): Promise<{ ok: true }> => ipcRenderer.invoke('chat:mark-read', sessionId),

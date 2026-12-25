@@ -1,0 +1,357 @@
+/* ==================== 划词悬浮胶囊 & 右侧侧边聊天面板 ==================== */
+
+/* 划词悬浮双按钮胶囊（SelectionToolbar） */
+.cf-selbar {
+  position: fixed;
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bg-elevated, var(--bg));
+  border: 1px solid var(--border);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.12),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  transform: translateX(-50%);
+  user-select: none;
+  -webkit-app-region: no-drag;
+  animation: cf-selbar-in 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cf-selbar__btn {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.cf-selbar__btn:hover {
+  background: var(--bg-hover);
+}
+
+.cf-selbar__btn:active {
+  background: var(--bg-active);
+}
+
+.cf-selbar__sep {
+  width: 1px;
+  height: 15px;
+  margin: 0 2px;
+  background: var(--border);
+  flex: none;
+}
+
+@keyframes cf-selbar-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(3px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+/* 主对话区 + 右侧侧边聊天并排容器 */
+.cf-convwrap {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cf-convwrap > .cf-conv {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+/* 右侧侧边聊天面板（SideChatPane） */
+.cf-sidechat {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg-subtle, var(--bg));
+  border-left: 1px solid var(--border);
+  animation: cf-sidechat-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cf-sidechat-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.cf-sidechat__resizer {
+  left: 0;
+}
+
+.cf-sidechat__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px 0 14px;
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+  -webkit-app-region: drag;
+}
+
+.cf-sidechat__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-sidechat__title svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.cf-sidechat__actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+
+.cf-sidechat__iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.cf-sidechat__iconbtn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-sidechat__iconbtn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* 消息列表 */
+.cf-sidechat__msgs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cf-sidechat__empty {
+  margin: auto 12px;
+  text-align: center;
+  color: var(--fg-subtle);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.cf-sidechat__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cf-sidechat__msg.is-user {
+  align-items: flex-end;
+}
+
+.cf-sidechat__bubble {
+  max-width: 92%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--bg-active, var(--bg-inset));
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.cf-sidechat__quote {
+  margin: 0 0 6px;
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid var(--border-strong, var(--fg-subtle));
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.cf-sidechat__usertext {
+  white-space: pre-wrap;
+}
+
+.cf-sidechat__reply {
+  min-width: 0;
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.cf-sidechat__cursor {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: cf-sidechat-blink 1s ease-in-out infinite;
+}
+
+@keyframes cf-sidechat-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.cf-sidechat__err {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--danger, #ef4444);
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* 底部输入盒 */
+.cf-sidechat__foot {
+  flex: none;
+  padding: 8px 12px 12px;
+}
+
+.cf-sidechat__box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.14s ease;
+}
+
+.cf-sidechat__box:focus-within {
+  border-color: var(--accent);
+}
+
+.cf-sidechat__box .cf-quotebar {
+  margin: 0;
+}
+
+.cf-sidechat__inputrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cf-sidechat__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  max-height: 132px;
+  padding: 2px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.cf-sidechat__input::placeholder {
+  color: var(--fg-subtle);
+}
+
+.cf-sidechat__send {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+.cf-sidechat__send:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.cf-sidechat__send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cf-sidechat__send.is-stop {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-selbar,
+  .cf-sidechat,
+  .cf-sidechat__cursor {
+    animation: none;
+  }
+}

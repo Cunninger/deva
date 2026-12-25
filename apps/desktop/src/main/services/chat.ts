@@ -19,6 +19,7 @@ import type {
   ChatSetFocusRequest,
   ChatSetModelRequest,
   ChatStreamEvent,
+  SideChatAskRequest,
   DisplayMessage,
   MountResponse,
   PlanResponse,
@@ -34,6 +35,7 @@ import {
   publishSessionsChanged
 } from './chat-bus'
 import { cancelTitleGeneration, generateSessionTitle, TITLE_MAX } from './chat-title'
+import { abortSessionSideChats, abortSideChat, startSideChatTurn } from './side-chat'
 import { forgetRead } from './read-sync'
 import { statSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
@@ -394,6 +396,7 @@ function purgeSession(sessionId: string): void {
   const turnId = busySessions.get(sessionId)
   if (turnId) abortTurn(turnId, 'deleted')
   cancelTitleGeneration(sessionId)
+  abortSessionSideChats(sessionId)
   cancelBackground(sessionId)
   closeSessionPages(sessionId)
   deleteStoredSession(sessionId)
@@ -639,6 +642,18 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
     (_e, payload: ChatGenerateTitleRequest): Promise<ChatGenerateTitleResponse> =>
       generateSessionTitle(payload.sessionId)
   )
+
+  // 侧边聊天轻量流式问答（纯内存、无工具、不写主对话历史）：流式结果经 chat:side-event 回推。
+  ipcMain.handle('chat:side-ask', (_e, payload: SideChatAskRequest) =>
+    startSideChatTurn(payload, (ev) => {
+      const win = getWindow()
+      if (!win || win.isDestroyed()) return
+      win.webContents.send('chat:side-event', ev)
+    })
+  )
+  ipcMain.handle('chat:side-abort', (_e, requestId: string): { ok: boolean } => ({
+    ok: typeof requestId === 'string' && abortSideChat(requestId)
+  }))
 
   // 归档 / 取消归档：只改这一个标记并落盘，不动 updatedAt（列表顺序不变）。尚未建档的惰性会话回 ok:false。
   // 进行中的对话不能归档（界面上菜单已灰显；这里兜住菜单打开后回合才开始的情形，返回 false 渲染层即按清单复原）。

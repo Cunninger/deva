@@ -13,6 +13,8 @@ export interface Layout {
   sidebarCollapsed?: boolean
   /** 输入框高度（px，文本区固定高、内容溢出框内滚动）；缺省 = COMPOSER_DEFAULT。 */
   composerHeight?: number
+  /** 右侧侧边聊天面板宽（px）；缺省 = SIDECHAT_DEFAULT。 */
+  sideChatWidth?: number
 }
 
 export const SIDEBAR_DEFAULT = 300
@@ -32,6 +34,12 @@ export const COMPOSER_MAX = 400
 /** 输入框最多占窗口高度的比例：窗口矮时上限随之收缩，消息区总能露出来。 */
 const COMPOSER_MAX_RATIO = 0.45
 
+export const SIDECHAT_DEFAULT = 380
+export const SIDECHAT_MIN = 280
+export const SIDECHAT_MAX = 560
+/** 侧边聊天展开时给主对话区至少留出的宽度。 */
+const MAIN_WITH_SIDECHAT_MIN = 380
+
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi)
 
 /** 按当前窗口宽夹取面板宽：下限优先（极窄窗口宁可主区更窄，也不让面板小于下限）。 */
@@ -44,6 +52,15 @@ export function clampSidebar(w: number, viewportW: number, railW = ICONRAIL_W): 
 export function clampComposer(h: number, viewportH: number): number {
   const hi = Math.max(COMPOSER_MIN, Math.min(COMPOSER_MAX, Math.floor(viewportH * COMPOSER_MAX_RATIO)))
   return clamp(Math.round(h), COMPOSER_MIN, hi)
+}
+
+/** 按当前窗口宽与左侧已占宽度夹取右侧侧边聊天面板宽：下限优先。 */
+export function clampSideChat(w: number, viewportW: number, leftOccupied: number): number {
+  const hi = Math.max(
+    SIDECHAT_MIN,
+    Math.min(SIDECHAT_MAX, viewportW - leftOccupied - MAIN_WITH_SIDECHAT_MIN)
+  )
+  return clamp(Math.round(w), SIDECHAT_MIN, hi)
 }
 
 export function loadLayout(): Layout {
@@ -80,6 +97,7 @@ export function useViewport(): { w: number; h: number } {
  */
 export function ResizeHandle({
   axis,
+  invert,
   value,
   onChange,
   onCommit,
@@ -89,6 +107,8 @@ export function ResizeHandle({
   title
 }: {
   axis: 'x' | 'y'
+  /** axis=x 且面板在右侧时设为 true：向左拖动增大宽度。 */
+  invert?: boolean
   value: number
   onChange: (v: number) => void
   onCommit: () => void
@@ -126,7 +146,8 @@ export function ResizeHandle({
         const d = drag.current
         if (!d) return
         const delta = (axis === 'x' ? e.clientX : e.clientY) - d.start
-        onChange(axis === 'x' ? d.base + delta : d.base - delta)
+        const dir = axis === 'x' ? (invert ? -1 : 1) : -1
+        onChange(d.base + delta * dir)
       }}
       onPointerUp={(e) => {
         if (!drag.current) return

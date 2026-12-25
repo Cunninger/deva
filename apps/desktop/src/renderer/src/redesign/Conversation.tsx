@@ -47,6 +47,7 @@ import {
   ConvMessage
 } from './ConvMessage'
 import { type SlashCommand, type ComposerPrefill, MemberProgressNotice, Composer } from './Composer'
+import { SelectionToolbar } from './SelectionToolbar'
 
 /** 距底 ≤ 此像素即视为「贴住底部」，留缓冲避免临界抖动。 */
 const BOTTOM_THRESHOLD = 64
@@ -133,6 +134,7 @@ export function Conversation({
   prefill,
   onPrefill,
   onPrefillConsumed,
+  onAskSideChat,
   members,
   formerMembers,
   sessionStates,
@@ -181,6 +183,8 @@ export function Conversation({
   onPrefill: (text: string, quote?: boolean) => void
   /** Composer 消费预填后回调，父层据此置空，避免重挂载时复活旧预填。 */
   onPrefillConsumed: () => void
+  /** 划词悬浮条点击「在侧边聊天中提问」：打开右侧侧边面板并把选区引用填进去。 */
+  onAskSideChat?: (quote: string) => void
   /** 当前主对话的成员（未移除的）：标题栏角色名后的一排头像，点开是成员卡片。 */
   members: MemberEntry[]
   /** 当前主对话里已移除的成员：只用来给对话里旧的派任务步骤、交差回复配头像。 */
@@ -904,6 +908,15 @@ export function Conversation({
         {/* 轮次索引：只在轮次够多且非选择态时出现（选择态要让位给勾选交互）。 */}
         {!selecting && tocItems.length >= TOC_MIN_TURNS && (
           <TurnIndex items={tocItems} active={activeTurn} onJump={jumpToTurn} />
+        )}
+        {onAskSideChat && (
+          <SelectionToolbar
+            containerRef={scrollRef}
+            sessionId={currentSessionId}
+            disabled={selecting}
+            onAddToChat={(q) => onPrefill(q, true)}
+            onAskSideChat={onAskSideChat}
+          />
         )}
       </div>
 
