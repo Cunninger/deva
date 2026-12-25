@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Project: Deva — 运行在本机的对话式桌面 AI Agent（pnpm monorepo，Node >= 20）
+  Packages:
+  - apps/desktop (@deva/desktop): Electron 33 + electron-vite + React 18 + TypeScript 5.7 桌面应用，同时构建手机版前端（src/mobile）
+    - src/main: Electron 主进程（services、providers、pty-host、http）
+    - src/preload: IPC 预加载桥接
+    - src/renderer: React 桌面渲染层（redesign/、store/、i18n/、features/）
+    - src/mobile: 手机端 Web UI
+    - src/shared: 主进程、preload、渲染层共用类型与协议（对话协议统一在 shared/chat-protocol.ts）
+  - apps/relay (@deva/relay): 手机版中转服务（Cloudflare Workers + Durable Objects）
+  - apps/relay-node (@deva/relay-node): 手机版中转服务的自托管 Node.js 版本（ws + esbuild，与 apps/relay 同协议）
+
+  Conventions (aligned with AGENTS.md):
+  - 文件大小：源文件超过约 800 行时，新功能放入新模块（i18n 词条等数据表除外）；拆分大文件需单独提交，不与功能改动混在一起
+  - 函数大小：函数超过约 150 行或包含多阶段时，按阶段拆成具名函数
+  - 共用代码：放 apps/desktop/src/shared/；对话协议类型放 shared/chat-protocol.ts
+  - 新增工具：登记在 main/services/tool-catalog.ts，实现在 main/services/tools.ts 的 toolHandlers；闸门前处理加入 main/services/agent-loop.ts 的 loopTools 表
+  - 会话状态：多模块共用放 main/services/chat-state.ts；改写会话历史（删轮、压缩、回滚、开始回合）前必须检查 historyLocked()
+  - 配置文件写盘：使用 writeFileAtomic()（main/services/atomic-write.ts）
+  - 渲染层：外壳新功能放 renderer/src/redesign/，ChatFirstShell.tsx 仅负责组合；读状态优先最小范围 useChatActions / useChatState / useChatStream
+  - 验证命令：pnpm typecheck（桌面端 node + web）、pnpm build，以及对应子包的 typecheck
+
+rules:
+  proposal:
+    - 明确列出本次变更范围（In Scope）与非目标（Out of Scope）
+    - 涉及多包（desktop / relay / relay-node）或跨进程协议变更时，明确标注受影响的模块边界
+  design:
+    - 遵守 AGENTS.md 的模块划分、文件/函数规模上限与共用代码放置规范
+    - 涉及会话历史变更须说明 historyLocked() 检查；涉及配置落盘须说明 writeFileAtomic() 用法
+    - 新增或修改工具时说明 tool-catalog.ts、tools.ts 与 loopTools 的改动点
+  tasks:
+    - 按可独立验证的小步骤拆分，末尾包含类型检查（pnpm typecheck）与构建验证
+
+operations:
+  apply:
+    guidance:
+      - 遵循 AGENTS.md 的代码组织约定与中英双语提交信息格式（若提交）
+      - 实现完成后运行受影响包的 typecheck / build 验证，简洁汇报结果
+  archive:
+    guidance:
+      - 归档前确认变更与主 specs 一致，并简洁总结归档结果
