@@ -18,8 +18,8 @@ import { httpFetch } from '../http'
 import { settleActiveTurns } from './chat'
 import { installedByNsis, isPortable } from './portable'
 
-const LATEST_API = 'https://api.github.com/repos/sqfcyily/deva/releases/latest'
-const RELEASES = 'https://github.com/sqfcyily/deva/releases'
+const LATEST_API = 'https://api.github.com/repos/Cunninger/deva/releases/latest'
+const RELEASES = 'https://github.com/Cunninger/deva/releases'
 const TIMEOUT_MS = 15_000
 
 interface GithubRelease {

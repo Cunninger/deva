@@ -25,7 +25,7 @@ import type { ChannelId } from '../types'
 
 const VAPID_KEY = (botId: ChannelId): string => `remote:${botId}:vapid`
 /** VAPID 的联系方式（推送服务出问题时联系发送方用）。 */
-const VAPID_SUBJECT = 'https://github.com/sqfcyily/deva'
+const VAPID_SUBJECT = 'https://github.com/Cunninger/deva'
 
 interface Vapid {
   priv: KeyObject

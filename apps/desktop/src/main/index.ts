@@ -284,9 +284,9 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
-  electronApp.setAppUserModelId('dev.sqfcy.deva')
+  electronApp.setAppUserModelId('dev.cunninger.deva')
   // 便携版没有开始菜单快捷方式：注册通知显示名与图标，否则通知标题是原始 ID（须早于第一条通知）
-  registerToastIdentity('dev.sqfcy.deva')
+  registerToastIdentity('dev.cunninger.deva')
   // Linux AppImage：把 desktop 入口与图标写到用户目录，启动器里才找得到 Deva（后台进行，不阻塞启动）
   void integrateAppImage()
   // Linux X11：窗口的 WM_CLASS 取自应用名（默认是 package.json 的 @deva/desktop），与 deva.desktop 的

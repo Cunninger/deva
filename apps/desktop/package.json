@@ -3,8 +3,8 @@
   "version": "0.1.16",
   "description": "Deva 桌面应用",
   "main": "./out/main/index.js",
-  "author": "sqfcy",
-  "homepage": "https://github.com/sqfcyily/deva",
+  "author": "Cunninger",
+  "homepage": "https://github.com/Cunninger/deva",
   "license": "MIT",
   "desktopName": "deva.desktop",
   "scripts": {

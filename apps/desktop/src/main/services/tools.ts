@@ -1542,7 +1542,7 @@ const toolHandlers: Record<string, (a: Record<string, unknown>, ctx: ToolContext
         signal: controller.signal,
         redirect: 'follow',
         headers: {
-          'user-agent': `Deva/${app.getVersion()} (+https://github.com/sqfcyily/deva)`,
+          'user-agent': `Deva/${app.getVersion()} (+https://github.com/Cunninger/deva)`,
           accept: 'text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.8'
         }
       })
