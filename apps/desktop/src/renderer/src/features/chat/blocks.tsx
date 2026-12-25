@@ -92,6 +92,7 @@ const TOOL_META: Record<string, { key: string; icon: LucideIcon }> = {
   glob: { key: 'glob', icon: FileSearch },
   grep: { key: 'grep', icon: Search },
   web_fetch: { key: 'webFetch', icon: Globe },
+  web_search: { key: 'webSearch', icon: Globe },
   write_file: { key: 'writeFile', icon: FilePlus },
   edit_file: { key: 'editFile', icon: FilePen },
   run_command: { key: 'runCommand', icon: SquareTerminal },
@@ -283,8 +284,12 @@ function flowObject(
     return typeof task === 'string' && task.trim() ? { text: task.trim(), full: task.trim() } : null
   }
   if (args && typeof args === 'object') {
-    const o = args as { command?: unknown; path?: unknown; pattern?: unknown; url?: unknown }
+    const o = args as { command?: unknown; path?: unknown; pattern?: unknown; query?: unknown; url?: unknown }
     if (typeof o.command === 'string' && o.command.trim()) return { text: o.command, full: o.command }
+    if (typeof o.query === 'string' && o.query.trim()) {
+      const q = o.query.trim()
+      return { text: q, full: q }
+    }
     if (typeof o.pattern === 'string' && o.pattern.trim()) {
       const scope = typeof o.path === 'string' && o.path.trim() ? `${o.pattern}  ·  ${o.path}` : o.pattern
       return { text: o.pattern, full: scope }

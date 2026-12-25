@@ -37,6 +37,7 @@ const CATALOG: Record<string, ToolTraits> = {
   glob: { category: 'read', parallel: true },
   grep: { category: 'read', parallel: true },
   web_fetch: { category: 'read', parallel: true },
+  web_search: { category: 'read', parallel: true },
   // 读记忆：主进程直读 ~/.deva 下的全局 / 项目记忆，无路径入参。
   memory_read: { category: 'read', parallel: true },
 

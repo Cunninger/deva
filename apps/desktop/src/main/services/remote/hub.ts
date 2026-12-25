@@ -429,6 +429,7 @@ export const TOOL_HINTS: Record<string, string> = {
   glob: '正在查找文件',
   grep: '正在搜索',
   web_fetch: '正在读取网页',
+  web_search: '正在搜索网页',
   write_file: '正在写入文件',
   edit_file: '正在编辑文件',
   run_command: '正在运行命令',

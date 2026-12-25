@@ -28,7 +28,7 @@ export interface SubagentDef {
  * 只读取向的工具集：检索 / 阅读 / 取材。含 run_command（对标 CC 的 Explore/Plan 同样带 Bash）——
  * 没有它就查不了 git log、跑不了项目自带的查询脚本，调研会残废；写入靠不给 write_file/edit_file 收窄。
  */
-const READONLY_TOOLS = ['read_file', 'list_dir', 'glob', 'grep', 'web_fetch', 'run_command']
+const READONLY_TOOLS = ['read_file', 'list_dir', 'glob', 'grep', 'web_fetch', 'web_search', 'run_command']
 
 /**
  * 内置通用子智能体：未指定 agent、或指定的名字未命中时的**回落**定义。
@@ -78,7 +78,7 @@ const PLAN: SubagentDef = {
 
 /**
  * 资料调研：查外部文档 / changelog / 开源源码，回答第三方库、工具、产品「怎么用、有没有、哪版改了什么」。
- * 对标 CC 的 claude-code-guide，但不限定某个产品——Deva 没有搜索工具，故提示词重点教它从已知入口取材。
+ * 对标 CC 的 claude-code-guide，但不限定某个产品——先用 web_search 找入口，再用 web_fetch 读一手原文核实。
  */
 const RESEARCH: SubagentDef = {
   name: 'Research',
@@ -89,7 +89,7 @@ const RESEARCH: SubagentDef = {
     '你的专长是**查外部资料回答问题**：第三方库 / 工具 / 产品怎么用、某个行为是否存在、哪个版本改了什么——查清后给出有出处的结论。',
     '',
     '- **一手来源优先**：官方文档、changelog / 发布说明、官方仓库的源码与 issue，优于博客、问答帖与二手转述；二手说法只作线索，要回到一手来源核实。',
-    '- **你没有搜索引擎**，要从已知入口取材：官方文档站（可先试 `/llms.txt`、`/sitemap.xml` 摸清页面目录）、GitHub 仓库（raw.githubusercontent.com 取 README / CHANGELOG，api.github.com 取 releases / issues）、包仓库元数据（registry.npmjs.org、pypi.org/pypi/<包名>/json 等）。工具表里若有搜索类 MCP 工具，先用它找入口。',
+    '- **先搜后读**：先用 `web_search` 检索候选线索（可配合 `include_domains` 限定官方域名、用 `recency` 筛近期发布，多换几种关键词与报错原文组合并行搜索），再用 `web_fetch` 读取命中的官方文档、changelog、GitHub release / issue 正文逐一核实，切勿只凭搜索摘要下定论；已知入口时也可直接读官方站（如 `/llms.txt`、`/sitemap.xml`）、GitHub（raw.githubusercontent.com / api.github.com）与包仓库元数据（registry.npmjs.org、pypi.org/pypi/<包名>/json 等）。',
     '- **大文件先落地再检索**：web_fetch 会截断超长内容；changelog、长文档这类大文件用 run_command 下载到临时目录，再用 grep 多换几种关键词与同义说法检索，用 read_file 读命中处上下文。',
     '- **对准版本**：问题涉及本机已装的工具或项目依赖时，先查实际版本（命令行 --version、package.json、lock 文件等），结论对应到那个版本，并写明所依据资料的版本或日期。',
     '- 结论分两类写清：**有明文依据**的附出处 URL（必要处摘一两句原文）；**推断或没找到**的如实标明，并交代查过哪些来源与关键词——不要拿看似合理的说法填空。',

@@ -25,6 +25,7 @@ import { builtinCategory, EDIT_TOOLS } from './tool-catalog'
 import { baseDir } from './role-home'
 import { deferTool } from './tool-search'
 import { OFFICE_EXT, officeText } from './office-text'
+import { WEB_SEARCH_TOOL_SPEC, webSearchTool } from './web-search'
 
 /**
  * Agent 工具集。工具名遵循 ^[a-zA-Z0-9_-]{1,64}$（各家 API 均不允许点号），
@@ -105,6 +106,7 @@ const fullToolSpecs: ToolSpec[] = [
       required: ['url']
     }
   },
+  WEB_SEARCH_TOOL_SPEC,
   browserToolSpec,
   {
     name: 'write_file',
@@ -1520,6 +1522,7 @@ const toolHandlers: Record<string, (a: Record<string, unknown>, ctx: ToolContext
       summary: rows.length ? (truncated ? `${rows.length}+ 处` : `${rows.length} 处`) : '无匹配'
     }
   },
+  web_search: webSearchTool,
   web_fetch: async (a, ctx) => {
     const url = typeof a.url === 'string' ? a.url.trim() : ''
     if (!url) return { content: '缺少 url 参数', summary: '参数无效', isError: true }

@@ -111,7 +111,7 @@ export function spillLongOutput(
 // ── 2. 缓存过期后清理旧结果 ──────────────────────────────────────────────────────
 
 /** 只清理这些「可以重新获取、或原文另存即可」的工具的结果。 */
-const CLEARABLE = new Set(['read_file', 'list_dir', 'glob', 'grep', 'web_fetch', 'run_command', 'browser'])
+const CLEARABLE = new Set(['read_file', 'list_dir', 'glob', 'grep', 'web_fetch', 'web_search', 'run_command', 'browser'])
 
 /**
  * 可清理的工具：上面这些 + MCP 工具（名字是 `服务id__工具名`，内置工具名都只用单下划线）。

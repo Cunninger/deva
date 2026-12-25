@@ -31,6 +31,7 @@ import { PersonaFace, parseAvatarSpec } from '../components/humation'
 import { useTheme } from '../theme/ThemeContext'
 import { readChatFontSize, saveChatFontSize, type ChatFontSize } from '../theme/chatFontSize'
 import { ModelSettings } from '../features/settings/ModelSettings'
+import { SearchSettings } from './SearchSettings'
 import { clipName, IS_MAC, AvatarStack, Segmented, Toggle } from './shell-common'
 
 /* ============================ 系统设置（Part H） ============================ */
@@ -160,6 +161,7 @@ function GeneralPane(): React.JSX.Element {
           </div>
         )}
       </div>
+      <SearchSettings />
     </>
   )
 }
