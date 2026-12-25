@@ -21,6 +21,7 @@ import {
   Plus,
   Search,
   Smartphone,
+  Sparkles,
   Trash2,
   Users,
   X
@@ -221,6 +222,9 @@ export function Rail({
   onAddPersonaByChat,
   onNewChatFromThread,
   onRenameThread,
+  onGenerateTitle,
+  titleGeneratingIds,
+  titleJustUpdatedIds,
   onArchiveThread,
   onUnarchiveThread,
   onDeleteThread,
@@ -248,6 +252,12 @@ export function Rail({
   onNewChatFromThread: (id: string) => void
   /** 重命名对话（弹框输入新标题）；title 为当前标题。 */
   onRenameThread: (id: string, title: string) => void
+  /** 手动触发 AI 根据对话内容生成标题。 */
+  onGenerateTitle: (id: string) => void
+  /** 正在生成标题的会话 id 集合（右键菜单禁用 + 侧边栏扫光动效）。 */
+  titleGeneratingIds: ReadonlySet<string>
+  /** 刚刚更新完 AI 标题的会话 id 集合（驱动落定过渡动效）。 */
+  titleJustUpdatedIds: ReadonlySet<string>
   /** 归档（从列表移走，提示条可撤销）/ 移回对话列表。 */
   onArchiveThread: (id: string, title: string) => void
   onUnarchiveThread: (id: string) => void
@@ -539,6 +549,8 @@ export function Rail({
       browserPages={browserPages[s.id] ?? 0}
       tasks={tasksBySession[s.id] ?? []}
       active={s.id === currentSessionId}
+      titleGenerating={titleGeneratingIds.has(s.id)}
+      titleJustUpdated={titleJustUpdatedIds.has(s.id)}
       picked={select.active ? select.selected.has(s.id) : undefined}
       // 多选时点对话行是勾选 / 取消，不打开对话；右键出批量操作的菜单——右键的那条还没勾上就先勾上（同文件管理器）。
       onClick={() => (select.active ? select.toggle(s.id) : onOpenThread(s.id))}
@@ -804,6 +816,14 @@ export function Rail({
                     label: t('cf.renameChat'),
                     icon: <Pencil size={14} />,
                     onClick: () => onRenameThread(menu.id, menu.title)
+                  },
+                  {
+                    label: titleGeneratingIds.has(menu.id)
+                      ? t('cf.generatingTitle')
+                      : t('cf.generateTitle'),
+                    icon: <Sparkles size={14} />,
+                    disabled: titleGeneratingIds.has(menu.id),
+                    onClick: () => onGenerateTitle(menu.id)
                   },
                   multiSelectItem(menu.id),
                   {
@@ -1092,6 +1112,8 @@ function ThreadRow({
   browserPages,
   tasks,
   active,
+  titleGenerating,
+  titleJustUpdated,
   picked,
   onClick,
   onContext
@@ -1110,6 +1132,8 @@ function ThreadRow({
   /** 绑定在这个对话上的定时任务（>0 时打闹钟徽标，悬停列出任务名）。 */
   tasks: TaskRecord[]
   active: boolean
+  titleGenerating?: boolean
+  titleJustUpdated?: boolean
   onClick: () => void
   onContext: (e: React.MouseEvent) => void
 }): React.JSX.Element {
@@ -1162,7 +1186,18 @@ function ThreadRow({
       <div className="cf-thread__main">
         {/* 上：对话标题与时间（主视觉，醒目显示对话内容）；下：角色名，挂了文件夹则换成文件夹名（悬停看完整路径，角色看头像）。 */}
         <div className="cf-thread__top">
-          <span className="cf-thread__title">{session.title || t('chat.untitled')}</span>
+          {titleGenerating ? (
+            <span className="cf-thread__title is-generating" title={t('cf.generatingTitle')}>
+              <Sparkles className="cf-thread__title-spark" size={12} aria-hidden="true" />
+              <span className="cf-thread__title-text">
+                {session.title || t('cf.generatingTitle')}
+              </span>
+            </span>
+          ) : (
+            <span className={`cf-thread__title${titleJustUpdated ? ' is-updated' : ''}`}>
+              {session.title || t('chat.untitled')}
+            </span>
+          )}
           <span className="cf-thread__time">{rel(session.updatedAt)}</span>
         </div>
         {/* 下行：左边是角色名 / 文件夹名 / 草稿，右边是状态图标，与上方时间右缘对齐（右侧一列：上时间、下状态）。 */}

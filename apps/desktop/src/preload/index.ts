@@ -17,6 +17,10 @@ import type {
   ChatSetEffortRequest,
   ChatSetFocusRequest,
   ChatRenameSessionRequest,
+  ChatGenerateTitleReason,
+  ChatGenerateTitleRequest,
+  ChatGenerateTitleResponse,
+  ChatTitleGeneratingEvent,
   ChatRemoteChange,
   AttachmentChip,
   HandoffInfo,
@@ -50,6 +54,10 @@ export type {
   ChatSetEffortRequest,
   ChatSetFocusRequest,
   ChatRenameSessionRequest,
+  ChatGenerateTitleReason,
+  ChatGenerateTitleRequest,
+  ChatGenerateTitleResponse,
+  ChatTitleGeneratingEvent,
   ChatRemoteChange,
   AttachmentChip,
   HandoffInfo,
@@ -822,6 +830,9 @@ const api = {
     /** 重命名对话并立即落库，回传最终标题（清空即恢复自动标题）；尚未建档的会话回 null。 */
     renameSession: (req: ChatRenameSessionRequest): Promise<{ title: string } | null> =>
       ipcRenderer.invoke('chat:rename-session', req),
+    /** 使用 AI 根据对话内容生成标题并立即落库（不改列表顺序）。 */
+    generateTitle: (req: ChatGenerateTitleRequest): Promise<ChatGenerateTitleResponse> =>
+      ipcRenderer.invoke('chat:generate-title', req),
     /** 归档 / 取消归档并立即落库（不改顺序）；尚未建档的会话回 ok:false。 */
     setArchived: (req: { sessionId: string; archived: boolean }): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke('chat:set-archived', req),
@@ -920,6 +931,12 @@ const api = {
       const listener = (): void => cb()
       ipcRenderer.on('chat:sessions-changed', listener)
       return () => ipcRenderer.removeListener('chat:sessions-changed', listener)
+    },
+    /** 某对话的 AI 标题生成开始/结束（自动与手动共用）；返回取消订阅函数 */
+    onTitleGenerating: (cb: (ev: ChatTitleGeneratingEvent) => void): (() => void) => {
+      const listener = (_e: unknown, ev: ChatTitleGeneratingEvent): void => cb(ev)
+      ipcRenderer.on('chat:title-generating', listener)
+      return () => ipcRenderer.removeListener('chat:title-generating', listener)
     },
     /** 正在看这个对话：记为已读（与手机共用，手机上的红点随之消掉）。 */
     markRead: (sessionId: string): Promise<{ ok: true }> => ipcRenderer.invoke('chat:mark-read', sessionId),

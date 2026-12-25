@@ -10,6 +10,8 @@ import type {
   ChatInsertResult,
   ChatModelConfig,
   ChatRenameSessionRequest,
+  ChatGenerateTitleRequest,
+  ChatGenerateTitleResponse,
   ChatRewindApplyRequest,
   ChatSendRequest,
   ChatSetArchivedRequest,
@@ -24,7 +26,14 @@ import type {
   TakenInserts
 } from '../../shared/chat-protocol'
 import { ipcMain, type BrowserWindow } from 'electron'
-import { onChatEvent, onSessionsChanged, publishRemoteChange, publishSessionsChanged } from './chat-bus'
+import {
+  onChatEvent,
+  onSessionsChanged,
+  onTitleGenerating,
+  publishRemoteChange,
+  publishSessionsChanged
+} from './chat-bus'
+import { cancelTitleGeneration, generateSessionTitle, TITLE_MAX } from './chat-title'
 import { forgetRead } from './read-sync'
 import { statSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
@@ -136,9 +145,6 @@ export type {
   PlanResponse,
   ResolveAutotaskResult
 }
-
-/** 用户自定的对话标题上限（列表里单行省略显示，再长也看不全）。 */
-const TITLE_MAX = 100
 
 /**
  * 按「轮」删除对话（同步删除模型上下文）。turnIndices 为 0 基轮下标集合（越界者忽略）。
@@ -387,6 +393,7 @@ function purgeSession(sessionId: string): void {
   // 结果却写不回已删除的对话。渲染层不必先发 abort——没打开过的对话它根本不知道回合 id。
   const turnId = busySessions.get(sessionId)
   if (turnId) abortTurn(turnId, 'deleted')
+  cancelTitleGeneration(sessionId)
   cancelBackground(sessionId)
   closeSessionPages(sessionId)
   deleteStoredSession(sessionId)
@@ -475,6 +482,11 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
     const win = getWindow()
     if (!win || win.isDestroyed()) return
     win.webContents.send('chat:sessions-changed')
+  })
+  onTitleGenerating((ev) => {
+    const win = getWindow()
+    if (!win || win.isDestroyed()) return
+    win.webContents.send('chat:title-generating', ev)
   })
   // 挂上模块级桥接，供 scheduler.ts 经 runScheduledTask 跨模块直调（registerChatIpc 运行即就绪）。
   scheduledRunner = runScheduledTurn
@@ -603,17 +615,29 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
     (_e, payload: ChatRenameSessionRequest): { title: string } | null => {
       const session = getSession(payload.sessionId)
       if (!session) return null
-      let title = String(payload.title ?? '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
+      cancelTitleGeneration(payload.sessionId)
+      const rawTitle = String(payload.title ?? '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX)
+      let title = rawTitle
       if (!title) {
         const first = displayOf(session).find((m) => m.role === 'user' && !m.notify)
         if (first?.role === 'user')
           title = deriveTitle(first.text) || deriveTitle(first.attachments.map((a) => a.name).join(' '))
+        session.titleSource = title ? 'derived' : undefined
+      } else {
+        session.titleSource = 'user'
       }
       session.title = title
       saveProject(payload.sessionId)
       publishSessionsChanged()
       return { title }
     }
+  )
+
+  // 手动触发 AI 生成对话标题（侧边栏右键菜单）：取消在途生成并覆盖原标题（不改 updatedAt）。
+  ipcMain.handle(
+    'chat:generate-title',
+    (_e, payload: ChatGenerateTitleRequest): Promise<ChatGenerateTitleResponse> =>
+      generateSessionTitle(payload.sessionId)
   )
 
   // 归档 / 取消归档：只改这一个标记并落盘，不动 updatedAt（列表顺序不变）。尚未建档的惰性会话回 ok:false。

@@ -230,6 +230,27 @@ export interface ChatRenameSessionRequest {
   title: string
 }
 
+/** AI 生成对话标题失败原因（渲染层据此展示本地化提示）。 */
+export type ChatGenerateTitleReason = 'not-found' | 'no-content' | 'no-model' | 'aborted' | 'error'
+
+/** 手动触发 AI 生成对话标题。见 chat:generate-title。 */
+export interface ChatGenerateTitleRequest {
+  sessionId: string
+}
+
+/** AI 生成对话标题结果。见 chat:generate-title。 */
+export type ChatGenerateTitleResponse =
+  | { ok: true; title: string }
+  | { ok: false; reason: ChatGenerateTitleReason; message?: string }
+
+/** 主进程广播某对话的 AI 标题生成状态（自动与手动生成共用，驱动侧边栏生成中与落定动效）。 */
+export interface ChatTitleGeneratingEvent {
+  sessionId: string
+  generating: boolean
+  /** generating=false 时为 true 表示标题已成功更新为新生成的 AI 标题。 */
+  updated?: boolean
+}
+
 /** 归档 / 取消归档对话（立即落库）。见 chat:set-archived。 */
 export interface ChatSetArchivedRequest {
   sessionId: string

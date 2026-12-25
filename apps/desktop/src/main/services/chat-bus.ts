@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { ChatRemoteChange } from '../../shared/chat-protocol'
+import type { ChatRemoteChange, ChatTitleGeneratingEvent } from '../../shared/chat-protocol'
 import type { ChatStreamEvent } from './chat'
 
 /**
@@ -103,4 +103,13 @@ export function publishRemoteChange(c: ChatRemoteChange): void {
 
 export function onRemoteChange(listener: (c: ChatRemoteChange) => void): () => void {
   return subscribe<ChatRemoteChange>('remote', listener)
+}
+
+/** 某对话的 AI 标题生成开始或结束（自动与手动共用）：渲染层据此展示生成中与落定动效。 */
+export function publishTitleGenerating(ev: ChatTitleGeneratingEvent): void {
+  bus.emit('title-generating', ev)
+}
+
+export function onTitleGenerating(listener: (ev: ChatTitleGeneratingEvent) => void): () => void {
+  return subscribe<ChatTitleGeneratingEvent>('title-generating', listener)
 }

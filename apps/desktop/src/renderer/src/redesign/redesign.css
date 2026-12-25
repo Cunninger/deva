@@ -915,6 +915,88 @@ body.cf-resizing-y * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* AI 正在生成标题：星芒柔和呼吸 + 标题文字流光扫过，保留原有文字避免布局跳动。 */
+.cf-thread__title.is-generating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.cf-thread__title-spark {
+  flex: none;
+  color: var(--accent);
+  animation: cf-title-spark 1.5s ease-in-out infinite;
+}
+.cf-thread__title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: linear-gradient(
+    90deg,
+    var(--fg-muted) 0%,
+    var(--fg) 38%,
+    var(--accent) 50%,
+    var(--fg) 62%,
+    var(--fg-muted) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: cf-title-shimmer 1.6s linear infinite;
+}
+/* AI 标题落定：轻柔淡入上浮 + 短暂主题色高光后回到主色号。 */
+.cf-thread__title.is-updated {
+  animation: cf-title-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cf-title-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes cf-title-spark {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.88) rotate(-8deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08) rotate(8deg);
+  }
+}
+@keyframes cf-title-reveal {
+  0% {
+    opacity: 0.25;
+    transform: translateY(3px);
+    color: var(--accent);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(0);
+    color: var(--accent);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    color: var(--fg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-thread__title-spark,
+  .cf-thread__title-text,
+  .cf-thread__title.is-updated {
+    animation: none;
+  }
+  .cf-thread__title-text {
+    background: none;
+    color: var(--fg-muted);
+  }
+}
 .cf-thread__time {
   margin-left: auto;
   flex: none;

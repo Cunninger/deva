@@ -50,6 +50,7 @@ import {
 } from './handoff'
 import { getMcpToolSpecs } from './mcp'
 import { notifyReplyDone } from './reply-notify'
+import { scheduleAutoTitle } from './chat-title'
 import { applyTodoWrite, todoReminderText, todoResultText, todoState } from './todos'
 import {
   deriveTitle,
@@ -804,6 +805,17 @@ export async function runTurn(
         text: replyText,
         error: endReason === 'error' ? (replyError ?? '') : undefined
       })
+    // 普通主对话首轮正常回复结束：后台静默用 AI 生成标题替换初始截断标题（不阻断收尾、失败静默保留原标题）。
+    if (
+      endReason !== 'aborted' &&
+      endReason !== 'error' &&
+      !unattended &&
+      !isMember &&
+      !shuttingDown &&
+      !continues &&
+      session.titleSource === 'derived'
+    )
+      scheduleAutoTitle(sessionId, turnModel)
     // 成员会话：本轮已送达的派发（须在 flushInserts 取走插入之前看：来不及送达的派来的任务，改作下一轮发出，
     // 留给下一轮的最终回复交差）。
     const memberDelivered = isMember ? deliveredDispatchIds(sessionId) : null
@@ -1050,7 +1062,10 @@ async function startTurn(
   pendingUndo.delete(sessionId)
 
   // 首条用户文本派生会话标题
-  if (!session.title) session.title = deriveTitle(text) || deriveTitle(questionText)
+  if (!session.title) {
+    session.title = deriveTitle(text) || deriveTitle(questionText)
+    if (session.title && !session.parentId && trigger !== 'schedule') session.titleSource = 'derived'
+  }
   session.updatedAt = Date.now()
   saveProject(sessionId)
 

@@ -39,6 +39,11 @@ import type { TodoEntry } from './todos'
 export interface StoredSession {
   id: string
   title: string
+  /**
+   * 标题来源：derived=首条消息截断派生（待首轮正常回复后自动 AI 生成替换）；ai=已由 AI 生成；
+   * user=用户手动重命名锁定（后台自动生成不得覆盖）。缺省表示旧版历史对话，不自动改名但可手动生成。
+   */
+  titleSource?: 'derived' | 'ai' | 'user'
   createdAt: number
   updatedAt: number
   /** 完整对话记录（内存里始终完整；落盘时按压缩边界拆分，见 compacted）。 */

@@ -73,6 +73,8 @@ export function ChatFirstShell(): React.JSX.Element {
     sessions: storedSessions,
     currentSessionId,
     sessionStates,
+    titleGeneratingIds,
+    titleJustUpdatedIds,
     currentBinding,
     draftSession,
     pendingCards
@@ -84,6 +86,7 @@ export function ChatFirstShell(): React.JSX.Element {
     selectSession,
     deleteSession,
     renameSession,
+    generateSessionTitle,
     setArchived,
     deleteSessions,
     deleteTurns,
@@ -520,6 +523,22 @@ export function ChatFirstShell(): React.JSX.Element {
       if (next !== null) renameSession(id, next)
     })()
   }
+  // 手动触发 AI 生成对话标题：成功时由 store 就地刷新，失败按原因弹 toast。
+  const generateThreadTitle = (id: string): void => {
+    void (async () => {
+      const res = await generateSessionTitle(id)
+      if (res.ok || res.reason === 'aborted') return
+      const message =
+        res.reason === 'no-model'
+          ? t('cf.generateTitleNoModel')
+          : res.reason === 'no-content' || res.reason === 'not-found'
+            ? t('cf.generateTitleNoContent')
+            : res.message && res.message !== 'empty-response' && res.message !== 'timeout'
+              ? fill(t('cf.generateTitleFailed'), { message: res.message })
+              : t('cf.generateTitleFailedGeneric')
+      toast.show({ message, variant: 'error' })
+    })()
+  }
   // 右键归档：从列表移走，提示条带「撤销」。归档的是当前对话时右侧随之打开列表第一条（见 store.setArchived），
   // 撤销则把它重新打开。名字经 clipName 限长，随语言拼装。
   const archiveThread = (id: string, title: string): void => {
@@ -669,6 +688,9 @@ export function ChatFirstShell(): React.JSX.Element {
               onAddPersonaByChat={addPersonaByChat}
               onNewChatFromThread={newChatFromThread}
               onRenameThread={renameThread}
+              onGenerateTitle={generateThreadTitle}
+              titleGeneratingIds={titleGeneratingIds}
+              titleJustUpdatedIds={titleJustUpdatedIds}
               onArchiveThread={archiveThread}
               onUnarchiveThread={(id) => setArchived(id, false)}
               onDeleteThread={deleteThread}

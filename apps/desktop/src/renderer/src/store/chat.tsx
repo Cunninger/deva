@@ -31,6 +31,7 @@ import { normalizeAgentDraft, normalizeAutotaskDraft, type AgentDraft, type Auto
 import type {
   AskOption,
   AskQuestion,
+  ChatGenerateTitleResponse,
   ChatStreamEvent as StreamEvent,
   DisplayMessage,
   HandoffInfo,
@@ -372,6 +373,12 @@ interface ChatContextValue {
   deleteSession: (id: string) => void
   /** 重命名对话（立即落库）；title 为空即恢复自动标题（由首条用户消息派生）。不改列表顺序。 */
   renameSession: (id: string, title: string) => void
+  /** 手动触发 AI 根据对话内容生成标题（立即落库、不改列表顺序）。 */
+  generateSessionTitle: (id: string) => Promise<ChatGenerateTitleResponse>
+  /** 正在执行 AI 生成标题的会话 id 集合（含首轮自动与手动触发，驱动侧边栏动效与右键禁用）。 */
+  titleGeneratingIds: ReadonlySet<string>
+  /** 刚刚完成 AI 标题更新的会话 id 集合（短暂保留用于驱动新标题落定动效）。 */
+  titleJustUpdatedIds: ReadonlySet<string>
   /**
    * 归档 / 取消归档对话（立即落库），可一次传多个。不改列表顺序；在已归档的对话里发消息会由主进程自动取消归档。
    */
@@ -511,6 +518,7 @@ const ACTION_KEYS: Record<ChatActionKey, true> = {
   selectSession: true,
   deleteSession: true,
   renameSession: true,
+  generateSessionTitle: true,
   setArchived: true,
   deleteSessions: true,
   deleteTurns: true,
@@ -1100,6 +1108,10 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
   >(() => new Map())
   // 未读会话（键=sessionId）：不在查看时有回合完成即记入，切进该会话即清除。
   const [unread, setUnread] = useState<ReadonlySet<string>>(() => new Set())
+  const [titleGeneratingIds, setTitleGeneratingIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [titleJustUpdatedIds, setTitleJustUpdatedIds] = useState<ReadonlySet<string>>(() => new Set())
+  const manualTitleGeneratingRef = useRef<Set<string>>(new Set())
+  const titleUpdatedTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   // 别处发起、正在进行的回合（键=sessionId；定时任务 / 手机端）：turn_start 记入、done 移除。本层没缓存的
   // 会话没有 runtime，列表头像的忙碌动效靠它；不然要点开（attachSession 建了 runtime）才看得到。
   const [bgStreaming, setBgStreaming] = useState<ReadonlySet<string>>(() => new Set())
@@ -1681,6 +1693,44 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
   // 回合之外新建的对话（手机上 /new，还没发消息）：没有 turn_start 可借，主进程单独通知刷新列表。
   useEffect(() => window.deva.chat.onSessionsChanged(() => void refreshSessions()), [refreshSessions])
 
+  // 订阅主进程 AI 标题生成状态（首轮自动与右键手动共用）：驱动侧边栏扫光与新标题落定动效。
+  useEffect(() => {
+    const timers = titleUpdatedTimersRef.current
+    const off = window.deva.chat.onTitleGenerating(({ sessionId, generating, updated }) => {
+      setTitleGeneratingIds((prev) => {
+        if (generating === prev.has(sessionId)) return prev
+        const next = new Set(prev)
+        if (generating) next.add(sessionId)
+        else next.delete(sessionId)
+        return next
+      })
+      if (!generating && updated) {
+        const prevTimer = timers.get(sessionId)
+        if (prevTimer) clearTimeout(prevTimer)
+        setTitleJustUpdatedIds((prev) => {
+          const next = new Set(prev)
+          next.add(sessionId)
+          return next
+        })
+        const timer = setTimeout(() => {
+          timers.delete(sessionId)
+          setTitleJustUpdatedIds((prev) => {
+            if (!prev.has(sessionId)) return prev
+            const next = new Set(prev)
+            next.delete(sessionId)
+            return next
+          })
+        }, 700)
+        timers.set(sessionId, timer)
+      }
+    })
+    return () => {
+      off()
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+    }
+  }, [])
+
   // 与手机同步已读、删除、归档、改模型（见 remote-sync.ts）。
   const dropUnread = (sid: string): void =>
     setUnread((prev) => {
@@ -2148,6 +2198,30 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       })()
     }
 
+    // 手动触发 AI 生成对话标题：按会话防重入，点击瞬间即点亮动效，成功后就地更新标题消除视觉延迟。
+    const generateSessionTitle = async (id: string): Promise<ChatGenerateTitleResponse> => {
+      if (manualTitleGeneratingRef.current.has(id)) return { ok: false, reason: 'aborted' }
+      manualTitleGeneratingRef.current.add(id)
+      setTitleGeneratingIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
+      try {
+        const res = await window.deva.chat.generateTitle({ sessionId: id })
+        if (res.ok) {
+          setSessions((list) => list.map((s) => (s.id === id ? { ...s, title: res.title } : s)))
+        }
+        return res
+      } catch (err) {
+        return { ok: false, reason: 'error', message: (err as Error)?.message ?? String(err) }
+      } finally {
+        manualTitleGeneratingRef.current.delete(id)
+        setTitleGeneratingIds((prev) => {
+          if (!prev.has(id)) return prev
+          const next = new Set(prev)
+          next.delete(id)
+          return next
+        })
+      }
+    }
+
     // 归档 / 取消归档：先就地改标记（列表立刻移走 / 移回），再落盘；失败（尚未建档）则以主进程清单为准。
     // 归档的是当前对话：右侧随之离开，与删除一样打开列表第一条。归档即清掉它的未读（取消归档也不恢复）。
     // 一次归档多个时整批一起算：当前对话在其中的话，接着打开的是这一批之外的第一条。
@@ -2384,6 +2458,9 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       selectSession,
       deleteSession,
       renameSession,
+      generateSessionTitle,
+      titleGeneratingIds,
+      titleJustUpdatedIds,
       setArchived,
       deleteSessions,
       deleteTurns,
@@ -2424,6 +2501,8 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
     streaming,
     streamStatus,
     sessionStates,
+    titleGeneratingIds,
+    titleJustUpdatedIds,
     currentBinding,
     draftSession,
     activeModel,
@@ -2451,6 +2530,8 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       currentSessionId: value.currentSessionId,
       streaming: value.streaming,
       sessionStates: value.sessionStates,
+      titleGeneratingIds: value.titleGeneratingIds,
+      titleJustUpdatedIds: value.titleJustUpdatedIds,
       currentBinding: value.currentBinding,
       draftSession: value.draftSession,
       pendingCards: value.pendingCards,
@@ -2463,6 +2544,8 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       value.currentSessionId,
       value.streaming,
       value.sessionStates,
+      value.titleGeneratingIds,
+      value.titleJustUpdatedIds,
       value.currentBinding,
       value.draftSession,
       value.pendingCards,
