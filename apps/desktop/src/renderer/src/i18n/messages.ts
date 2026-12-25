@@ -1138,6 +1138,7 @@ const zhCN: MessageTree = {
       title: '指令',
       compact: '压缩发给模型的上下文，对话记录不变',
       rewind: '回到之前的检查点，撤回代码和 / 或对话',
+      fork: '从当前对话创建一条独立的分支对话',
       hint: '↑↓ 选择 · Enter 采用 · Esc 关闭',
       mentionTitle: '请成员协助'
     },
@@ -1263,6 +1264,21 @@ const zhCN: MessageTree = {
       noUndo: '没有可撤销的回滚。',
       failed: '回滚失败',
       here: '回到此处'
+    },
+    fork: {
+      here: '从此处分叉',
+      thread: '创建分支',
+      done: '已创建分支对话',
+      busy: '对话还在进行，结束后再创建分支。',
+      empty: '对话还没有内容，无法创建分支。',
+      badTurn: '这一轮已经不存在了。',
+      unsupported: '该类型对话不支持创建分支。',
+      failed: '创建分支失败',
+      from: '分叉自「{title}」',
+      jumpOrigin: '点击跳转到源对话：{title}',
+      originDeleted: '源对话已删除',
+      copyReply: '复制回复',
+      copied: '已复制'
     },
     git: {
       menuHint: 'Git 操作',
@@ -2696,6 +2712,7 @@ const en: MessageTree = {
       title: 'Commands',
       compact: 'Compact the context sent to the model; the conversation stays as is',
       rewind: 'Go back to an earlier checkpoint — undo code and/or conversation',
+      fork: 'Create an independent branch conversation from this chat',
       hint: '↑↓ navigate · Enter accept · Esc dismiss',
       mentionTitle: 'Bring in a member'
     },
@@ -2812,6 +2829,21 @@ const en: MessageTree = {
       noUndo: 'Nothing to undo.',
       failed: 'Rewind failed',
       here: 'Rewind to here'
+    },
+    fork: {
+      here: 'Branch from here',
+      thread: 'Fork conversation',
+      done: 'Branch conversation created',
+      busy: 'The conversation is still running — fork once it finishes.',
+      empty: 'This chat has no messages to fork yet.',
+      badTurn: 'That turn no longer exists.',
+      unsupported: 'This conversation type cannot be forked.',
+      failed: 'Failed to create branch',
+      from: 'Branched from “{title}”',
+      jumpOrigin: 'Jump to source conversation: {title}',
+      originDeleted: 'Source conversation deleted',
+      copyReply: 'Copy reply',
+      copied: 'Copied'
     },
     git: {
       menuHint: 'Git actions',

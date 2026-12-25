@@ -13,6 +13,11 @@ import type {
   TakenInserts,
   ChatCompactRequest,
   ChatCreateSessionRequest,
+  ChatForkError,
+  ChatForkRequest,
+  ForkedFromMeta,
+  ForkedSessionMeta,
+  ChatForkResult,
   ChatSetModelRequest,
   ChatSetEffortRequest,
   ChatSetFocusRequest,
@@ -53,6 +58,11 @@ export type {
   TakenInserts,
   ChatCompactRequest,
   ChatCreateSessionRequest,
+  ChatForkError,
+  ChatForkRequest,
+  ForkedFromMeta,
+  ForkedSessionMeta,
+  ChatForkResult,
   ChatSetModelRequest,
   ChatSetEffortRequest,
   ChatSetFocusRequest,
@@ -152,6 +162,8 @@ export interface ChatSessionMeta {
   members?: MemberMeta[]
   /** 成员会话所属的主对话 id（成员会话不进左侧列表，故列表里的对话恒无此字段）。 */
   parentId?: string
+  /** 分支来源元信息（由对话分叉创建的分支对话才有）。 */
+  forkedFrom?: ForkedFromMeta
 }
 
 /** 项目成员（与 services/members.ts 的 MemberRef 对齐）。 */
@@ -824,6 +836,8 @@ const api = {
     /** 立即建档一条空对话（对话优先外壳）：首发前即落盘，重启仍在。 */
     createSession: (req: ChatCreateSessionRequest): Promise<{ ok: true }> =>
       ipcRenderer.invoke('chat:create-session', req),
+    /** 从指定轮次（0..turn 闭区间；省略为整段对话）创建独立分支对话并立即持久化。 */
+    fork: (req: ChatForkRequest): Promise<ChatForkResult> => ipcRenderer.invoke('chat:fork', req),
     /** 切换本对话模型并立即落库（不等下一次发送）。 */
     setModel: (req: ChatSetModelRequest): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke('chat:set-model', req),

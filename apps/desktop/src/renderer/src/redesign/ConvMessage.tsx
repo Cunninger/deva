@@ -25,6 +25,7 @@ import {
   splitProcess
 } from '../features/chat/blocks'
 import { fill, Avatar } from './shell-common'
+import { AssistantActionBar } from './ForkWidgets'
 import { TaskSpeakerFace, HandoffNotice } from './TaskBar'
 
 /** 用户消息文本默认最多显示的行数，超出即折叠。 */
@@ -290,7 +291,9 @@ export const ConvMessage = memo(function ConvMessage({
   onPlan,
   onMountReq,
   onOpenProposal,
-  onOpenAutotask
+  onOpenAutotask,
+  canFork,
+  onForkTurn
 }: {
   msg: ChatMessage
   /** 成员交差的回复：标题行（「前端已完成：任务」）单独画、前面带成员的小头像（msg 里已去掉这一行）。 */
@@ -318,6 +321,9 @@ export const ConvMessage = memo(function ConvMessage({
   onMountReq: (key: string, path: string | null) => void
   onOpenProposal: (block: Extract<ChatBlock, { kind: 'agentcard' }>) => void
   onOpenAutotask: (taskId: string) => void
+  /** 当前对话是否允许在此消息底部展示「从此处分叉」快捷按钮。 */
+  canFork?: boolean
+  onForkTurn?: (turn: number) => void
 }): React.JSX.Element {
   const { t } = useI18n()
   // 「工作过程」是否展开：进行中与结束后都默认收起；用户点开后在本次挂载内保持（跨过回合结束也不变）。
@@ -572,6 +578,15 @@ export const ConvMessage = memo(function ConvMessage({
           {!active && <DeliveryCards blocks={msg.blocks} />}
           {footer}
         </div>
+        {!active && (
+          <AssistantActionBar
+            blocks={msg.blocks}
+            latest={latest}
+            canFork={Boolean(canFork)}
+            turn={dataTurn}
+            onForkTurn={onForkTurn}
+          />
+        )}
       </div>
     </div>
   )

@@ -2,7 +2,7 @@
  * 对话流：分段渲染、滚动跟随、轮次目录。
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, Check, Copy, ListChecks, RotateCcw, TextQuote } from 'lucide-react'
+import { Archive, ArchiveRestore, Check, Copy, GitBranch, ListChecks, RotateCcw, TextQuote } from 'lucide-react'
 import type { Persona } from '../mock/extensions'
 import type { MemberMeta, TaskRecord } from '../../../preload'
 import { SubagentProgressNotice } from '../features/chat/BackgroundTasks'
@@ -32,6 +32,8 @@ import {
   TaskNamesContext
 } from '../features/chat/blocks'
 import { RewindModal } from './RewindModal'
+import { ForkLineageChip } from './ForkWidgets'
+import { useForkConversation } from './fork-chat'
 import { fill, useStableCallback } from './shell-common'
 import { ContextMenu } from './ContextMenu'
 import { type MemberEntry, MemberBar, type MemberWait, MemberAsks } from './MemberBar'
@@ -232,6 +234,7 @@ export function Conversation({
   }
 }): React.JSX.Element {
   const { t, locale } = useI18n()
+  const forkConversation = useForkConversation()
   const scrollRef = useRef<HTMLDivElement>(null)
   // 成员在内置浏览器里等你操作（登录、验证等）：同提问 / 计划，在对话末尾放一枚胶囊提醒（见 MemberAsks）。
   const browserState = useBrowserState()
@@ -667,6 +670,11 @@ export function Conversation({
   const stableSend = useStableCallback(handleSend)
   const stableJump = useStableCallback(jumpToLatest)
   const stableRewind = useStableCallback((): boolean => openRewind())
+  const canForkChat = !memberView && !taskView && !currentSessionId.startsWith('task-')
+  const stableFork = useStableCallback((): Promise<boolean> => forkConversation(currentSessionId))
+  const stableForkTurn = useStableCallback((turn: number): void => {
+    void forkConversation(currentSessionId, turn)
+  })
 
   // 底部工作状态行。本轮已有「工作过程」折叠条时，常规的「正在做什么 + 计时」已在折叠条里，只剩等待作答 /
   // 重连 / 压缩这些特殊状态；它们放进这条消息的末尾，紧跟步骤与卡片——放在消息列表下面的话，进行中消息底部
@@ -742,6 +750,8 @@ export function Conversation({
         onMountReq={onMountReq}
         onOpenProposal={onOpenProposal}
         onOpenAutotask={onOpenAutotask}
+        canFork={canForkChat && !selecting && !streaming}
+        onForkTurn={stableForkTurn}
       />
     )
   }
@@ -791,6 +801,7 @@ export function Conversation({
               {/* 顶部只显示角色名称（去掉头像与描述行）；仍可点击打开资料卡。 */}
               <div className="cf-idbtn__name">{owner?.name ?? ''}</div>
             </button>
+            <ForkLineageChip sessionId={currentSessionId} />
             <MemberBar
               members={members}
               sessionStates={sessionStates}
@@ -955,6 +966,18 @@ export function Conversation({
                   }
                 ]
               : []),
+            // 从此轮（闭区间 0..turn）派生独立分支对话；成员与定时任务会话不提供分叉。
+            ...(canForkChat && ctxMenu.canDelete && ctxMenu.turn !== null && !streaming
+              ? [
+                  {
+                    label: t('cf.fork.here'),
+                    icon: <GitBranch size={14} />,
+                    onClick: () => {
+                      if (ctxMenu.turn !== null) void forkConversation(currentSessionId, ctxMenu.turn)
+                    }
+                  }
+                ]
+              : []),
             ...(ctxMenu.canDelete
               ? [
                   {
@@ -1003,6 +1026,7 @@ export function Conversation({
           showJump={!atBottom && messages.length > 0}
           onJump={stableJump}
           onRewind={stableRewind}
+          onFork={canForkChat ? stableFork : undefined}
           prefill={prefill}
           onPrefillConsumed={onPrefillConsumed}
         />

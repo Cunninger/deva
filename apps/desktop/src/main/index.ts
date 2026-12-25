@@ -7,6 +7,7 @@ import { registerWorkspaceIpc } from './services/workspace'
 import { registerSecretsIpc } from './services/secrets'
 import { registerProviderIpc } from './services/provider'
 import { hasActiveTurns, registerChatIpc, settleActiveTurns } from './services/chat'
+import { registerChatForkIpc } from './services/chat-fork'
 import { registerContextUsageIpc } from './services/context-usage'
 import { registerReadSyncIpc } from './services/read-sync'
 import { listSessions } from './services/chat-store'
@@ -334,6 +335,8 @@ if (!app.requestSingleInstanceLock()) {
 
   // 会话编排（Agent 主循环：流式 → 工具 → 权限 → 回灌）
   registerChatIpc(() => mainWindow)
+  // 对话分叉（从任意轮次或整段对话派生独立分支会话）
+  registerChatForkIpc()
   // 上下文占用（输入框模型面板）：订阅会话总线记下回合中的读数，须在 chat 之后。
   registerContextUsageIpc()
   registerReadSyncIpc(() => mainWindow)

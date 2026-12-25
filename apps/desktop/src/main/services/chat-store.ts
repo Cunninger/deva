@@ -15,6 +15,7 @@ import { hydrateMessages, mediaReplacer } from './media-store'
 import { modelFirst } from './model-view'
 import { removeToolResults } from './tool-results'
 import type { EffortLevel, Message } from '../providers/types'
+import type { ForkedFromMeta } from '../../shared/chat-protocol'
 import type { CheckpointRec } from './checkpoints'
 import type { MemberRef } from './members'
 import type { TodoEntry } from './todos'
@@ -109,6 +110,11 @@ export interface StoredSession {
    * 删除主对话时一并删除。
    */
   parentId?: string
+  /**
+   * 分支来源元信息（由对话分叉创建的会话才有）：记录直接父会话 id、分叉时刻父会话标题快照与 0 基截点轮下标。
+   * 供侧边栏分支徽标与对话头部「分叉自…」回跳胶囊使用。
+   */
+  forkedFrom?: ForkedFromMeta
   /**
    * 角色名片（propose_agent 提议）的终态边车，按 toolUseId 记录 accepted/rejected。
    * 名片本体随 Message[] 天然存活，但其接受/拒绝终态无处落——此边车确保重开不退回 pending、
@@ -240,6 +246,8 @@ export interface ChatSessionMeta {
   members?: MemberRef[]
   /** 成员会话所属的主对话 id。见 StoredSession.parentId。 */
   parentId?: string
+  /** 分支来源元信息。见 StoredSession.forkedFrom。 */
+  forkedFrom?: ForkedFromMeta
 }
 
 /**
@@ -296,7 +304,8 @@ function metaOf(s: StoredSession): ChatSessionMeta {
     effort: s.effort,
     archived: s.archived,
     ...(s.members?.length ? { members: s.members } : {}),
-    ...(s.parentId ? { parentId: s.parentId } : {})
+    ...(s.parentId ? { parentId: s.parentId } : {}),
+    ...(s.forkedFrom ? { forkedFrom: s.forkedFrom } : {})
   }
 }
 
@@ -488,6 +497,13 @@ export function listSessions(): ChatSessionMeta[] {
 /** 取某对话全量（id 全局唯一）。 */
 export function getSession(id: string): StoredSession | undefined {
   return loadSessionFile(id)
+}
+
+/** 登记并持久化一条新建会话（如对话分叉），原子落盘、按需写拆分 JSONL 并刷新索引，返回其元信息。 */
+export function putSession(s: StoredSession): ChatSessionMeta {
+  sessionCache.set(s.id, s)
+  save(s.id)
+  return metaOf(s)
 }
 
 /**

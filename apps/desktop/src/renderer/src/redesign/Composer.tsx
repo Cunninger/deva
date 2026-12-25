@@ -293,6 +293,7 @@ export const Composer = memo(function Composer({
   showJump,
   onJump,
   onRewind,
+  onFork,
   prefill,
   onPrefillConsumed
 }: {
@@ -312,6 +313,8 @@ export const Composer = memo(function Composer({
   onJump: () => void
   /** 打开检查点回滚面板（/rewind、双击 Esc）；返回 false 表示此刻不可用（未打开）。 */
   onRewind: () => boolean
+  /** 从当前对话创建完整分支（/fork）；成员与定时任务会话不传（不展示也不支持 /fork）。 */
+  onFork?: () => Promise<boolean>
   prefill: ComposerPrefill | null
   onPrefillConsumed: () => void
 }): React.JSX.Element {
@@ -379,7 +382,8 @@ export const Composer = memo(function Composer({
   const slashCommands = useMemo<SlashCommand[]>(() => {
     const out: SlashCommand[] = [
       { name: 'compact', desc: t('cf.slash.compact'), kind: 'command' },
-      { name: 'rewind', desc: t('cf.slash.rewind'), kind: 'command' }
+      { name: 'rewind', desc: t('cf.slash.rewind'), kind: 'command' },
+      ...(onFork ? [{ name: 'fork', desc: t('cf.slash.fork'), kind: 'command' as const }] : [])
     ]
     const seen = new Set(out.map((c) => c.name.toLowerCase()))
     for (const s of skills) {
@@ -613,8 +617,8 @@ export const Composer = memo(function Composer({
     const text = composer.getText()
     const q = quote
     const atts = sendable()
-    // /compact、/rewind 是本地指令，回合进行中用不了，也不该当成消息插进去。
-    if ((!text.trim() && !q && !atts.length) || (!q && !atts.length && /^\/(compact|rewind)$/i.test(text.trim())))
+    // /compact、/rewind、/fork 是本地指令，回合进行中用不了，也不该当成消息插进去。
+    if ((!text.trim() && !q && !atts.length) || (!q && !atts.length && /^\/(compact|rewind|fork)$/i.test(text.trim())))
       return
     const full = withQuote(q, text)
     const sid = sessionId
@@ -641,6 +645,22 @@ export const Composer = memo(function Composer({
     if (text.trim().toLowerCase() === '/rewind' && atts.length === 0) {
       if (onRewind()) composer.setText('')
       return
+    }
+    // /fork 本地指令：按当前对话全部轮次创建分支并立即切换；先清空输入框防切会话时将 /fork 存为原会话草稿。
+    if (text.trim().toLowerCase() === '/fork' && atts.length === 0 && !q) {
+      if (onFork) {
+        const sid = sessionId
+        composer.setText('')
+        composer.clearHistory()
+        void onFork().then((ok) => {
+          if (!ok && sessionRef.current === sid && !composer.getText()) composer.setText(text)
+        })
+        return
+      }
+      if (!skills.some((s) => s.enabled && (s.name.toLowerCase() === 'fork' || s.id.toLowerCase() === 'fork'))) {
+        toast.show({ variant: 'warning', message: t('cf.fork.unsupported') })
+        return
+      }
     }
     const prevPending = pending
     const sid = sessionId
@@ -708,9 +728,11 @@ export const Composer = memo(function Composer({
   // 开头 `/name` 会不会生效（决定是否上色）：/compact、/rewind 须整条只有它且无附件（同 submit 与 store 的拦截）；
   // 其余按本角色可用技能的显示名或文件夹名、不分大小写匹配（同主进程 loadSkillInstructionsByName）。
   const noAtts = supported.length === 0
+  const hasFork = Boolean(onFork)
   const isToken = (name: string, whole: string): boolean => {
     const n = name.toLowerCase()
-    if ((n === 'compact' || n === 'rewind') && noAtts && whole.toLowerCase() === `/${n}`) return true
+    if ((n === 'compact' || n === 'rewind' || (n === 'fork' && hasFork)) && noAtts && whole.toLowerCase() === `/${n}`)
+      return true
     return skills.some((s) => s.enabled && (s.name.toLowerCase() === n || s.id.toLowerCase() === n))
   }
   // 正文里会做成成员标签的 `@名字`：本对话成员、可 @ 的角色，以及「新建成员」的标记（几种写法都认，同主进程
@@ -741,9 +763,9 @@ export const Composer = memo(function Composer({
     mentionFace
   })
 
-  // 判定依据（技能启停、有无附件、可 @ 的名字）变了而文本没变：重新识别一次要上色的片段。
+  // 判定依据（技能启停、有无附件、可 @ 的名字、是否支持 /fork）变了而文本没变：重新识别一次要上色的片段。
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => composer.refreshToken(), [skills, noAtts, mentionNames.join('\n')])
+  useEffect(() => composer.refreshToken(), [skills, noAtts, hasFork, mentionNames.join('\n')])
 
   // 草稿按会话分开：进入会话（含挂载）换上它的草稿，没有则清空；离开（切换会话或卸载，如进入选择删除）时
   // 把当前内容存到它名下。撤销历史一并清掉，免得撤销把别的会话的内容找回来。用 layout effect，切过去时

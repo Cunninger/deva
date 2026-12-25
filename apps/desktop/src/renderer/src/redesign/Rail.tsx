@@ -12,6 +12,7 @@ import {
   Cog,
   Folder,
   FolderMinus,
+  GitBranch,
   Globe,
   Check,
   ListChecks,
@@ -49,6 +50,8 @@ import {
 } from './shell-common'
 import { type CtxEntry, ContextMenu } from './ContextMenu'
 import { ThreadSelectBar, useThreadBatch, useThreadSelect } from './ThreadSelect'
+import { ThreadForkBadge } from './ForkWidgets'
+import { useForkConversation } from './fork-chat'
 import { memberPersona } from './MemberBar'
 import { useDraftPreview } from './Composer'
 
@@ -277,6 +280,7 @@ export function Rail({
   onInputBlur: () => void
 }): React.JSX.Element {
   const { t, locale } = useI18n()
+  const forkConversation = useForkConversation()
   // 右键菜单态（对话/角色行共用一个，同一时刻至多一个）。
   const [menu, setMenu] = useState<RowMenu | null>(null)
   // 搜索词：对话 / 角色 tab 共用一个输入框，但各记各的（检索对象不同，残留词会误导），切 tab 不清空。
@@ -792,6 +796,22 @@ export function Rail({
               ? selectMenuItems()
               : menu.kind === 'thread' && menu.archived
               ? [
+                  ...(!menu.id.startsWith('task-')
+                    ? [
+                        {
+                          label: t('cf.fork.thread'),
+                          icon: <GitBranch size={14} />,
+                          onClick: () =>
+                            void forkConversation(menu.id).then((ok) => {
+                              if (ok) {
+                                setArchiveView(false)
+                                setQuery('')
+                                clearFilters()
+                              }
+                            })
+                        }
+                      ]
+                    : []),
                   multiSelectItem(menu.id),
                   {
                     label: t('cf.unarchive'),
@@ -812,6 +832,23 @@ export function Rail({
                     icon: <Plus size={14} />,
                     onClick: () => startFresh(() => onNewChatFromThread(menu.id))
                   },
+                  ...(!menu.id.startsWith('task-')
+                    ? [
+                        {
+                          label: t('cf.fork.thread'),
+                          icon: <GitBranch size={14} />,
+                          disabled: sessionStates[menu.id]?.streaming === true,
+                          title: sessionStates[menu.id]?.streaming ? t('cf.fork.busy') : undefined,
+                          onClick: () =>
+                            void forkConversation(menu.id).then((ok) => {
+                              if (ok) {
+                                setQuery('')
+                                clearFilters()
+                              }
+                            })
+                        }
+                      ]
+                    : []),
                   {
                     label: t('cf.renameChat'),
                     icon: <Pencil size={14} />,
@@ -1216,8 +1253,9 @@ function ThreadRow({
           ) : (
             <div className="cf-thread__owner">{owner?.name ?? ''}</div>
           )}
-          {(isTask || tasks.length > 0 || browserPages > 0) && (
+          {(isTask || tasks.length > 0 || browserPages > 0 || !!session.forkedFrom) && (
             <span className="cf-thread__badges">
+              {session.forkedFrom && <ThreadForkBadge forkedFrom={session.forkedFrom} />}
               {(isTask || tasks.length > 0) && (
                 <span
                   className="cf-thread__badge"

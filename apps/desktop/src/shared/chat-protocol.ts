@@ -184,6 +184,45 @@ export interface ChatRewindApplyRequest {
   force?: string[]
 }
 
+/** 对话分叉失败原因（渲染层据此展示本地化提示）。 */
+export type ChatForkError = 'no-session' | 'busy' | 'empty' | 'bad-turn' | 'unsupported'
+
+/** 从任意轮次或整段对话非破坏性地创建分支对话（见 chat:fork）。 */
+export interface ChatForkRequest {
+  sessionId: string
+  /** 0 基目标轮下标（闭区间保留 0..turn）；省略表示复制全部已完成轮次。 */
+  turn?: number
+}
+
+/** 分支对话记录的直接源对话血缘元信息（随会话主文件与 _index.json 索引持久化）。 */
+export interface ForkedFromMeta {
+  /** 直接源对话的会话 id。 */
+  sessionId: string
+  /** 分叉时刻源对话的标题快照（源对话为空标题时回退首轮派生标题，已限长 TITLE_MAX）。 */
+  title: string
+  /** 分叉截点的 0 基轮下标（闭区间保留 0..turn）。 */
+  turn: number
+}
+
+/** 新建分支对话的元信息（与 ChatSessionMeta / SessionMeta 结构对齐；新分支无成员与父会话）。 */
+export interface ForkedSessionMeta {
+  id: string
+  title: string
+  createdAt: number
+  updatedAt: number
+  personaId?: string
+  focusRoot?: string | null
+  model?: string
+  effort?: EffortLevel
+  archived?: boolean
+  forkedFrom?: ForkedFromMeta
+}
+
+/** 对话分叉结果：成功带新建分支的元信息与展示消息（供渲染层单批次同步切换）。 */
+export type ChatForkResult =
+  | { ok: true; session: ForkedSessionMeta; messages: DisplayMessage[] }
+  | { ok: false; error: ChatForkError }
+
 /** 立即建档一条空对话（对话优先外壳：绑定信息随之落库，首发前即持久化）。见 chat:create-session。 */
 export interface ChatCreateSessionRequest {
   sessionId: string

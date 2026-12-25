@@ -31,9 +31,11 @@ import { normalizeAgentDraft, normalizeAutotaskDraft, type AgentDraft, type Auto
 import type {
   AskOption,
   AskQuestion,
+  ChatForkResult,
   ChatGenerateTitleResponse,
   ChatStreamEvent as StreamEvent,
   DisplayMessage,
+  ForkedFromMeta,
   HandoffInfo,
   PendingInsertInfo
 } from '../../../shared/chat-protocol'
@@ -260,6 +262,8 @@ export interface SessionMeta {
   members?: MemberMeta[]
   /** 成员会话所属的主对话 id（只出现在 store 内部的全部会话里，对外的 sessions 不含成员会话）。 */
   parentId?: string
+  /** 分支来源元信息（由对话分叉创建的分支对话才有）。 */
+  forkedFrom?: ForkedFromMeta
 }
 
 /** send 接受的附件（路径给主进程读取，名称/类型用于本地乐观气泡）。 */
@@ -369,6 +373,11 @@ interface ChatContextValue {
    * （旧壳零参调用行为不变）。model 在此刻定格（快照固定）：日后改角色偏好模型不影响本对话。
    */
   newSession: (personaId?: string, focusRoot?: string | null, model?: string) => void
+  /**
+   * 从指定会话的第 turn 轮（0..turn 闭区间；省略为全部已完成轮次）非破坏性地创建独立分支对话，
+   * 成功后单批次写入会话元信息与展示消息并立即切换到新分支。
+   */
+  forkSession: (sessionId: string, turn?: number) => Promise<ChatForkResult>
   selectSession: (id: string) => void
   deleteSession: (id: string) => void
   /** 重命名对话（立即落库）；title 为空即恢复自动标题（由首条用户消息派生）。不改列表顺序。 */
@@ -515,6 +524,7 @@ const ACTION_KEYS: Record<ChatActionKey, true> = {
   send: true,
   stop: true,
   newSession: true,
+  forkSession: true,
   selectSession: true,
   deleteSession: true,
   renameSession: true,
@@ -2112,6 +2122,22 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       startFresh(personaId, focusRoot, model)
     }
 
+    const forkSession = async (sessionId: string, turn?: number): Promise<ChatForkResult> => {
+      if (runtimesRef.current.get(sessionId)?.streaming || bgStreaming.has(sessionId))
+        return { ok: false, error: 'busy' }
+      try {
+        const res = await window.deva.chat.fork({ sessionId, ...(turn !== undefined ? { turn } : {}) })
+        if (res.ok) {
+          setSessions((list) => [res.session, ...list.filter((s) => s.id !== res.session.id)])
+          patchRuntime(res.session.id, (r) => ({ ...r, messages: displayToMessages(res.messages) }))
+          setCurrent(res.session.id)
+        }
+        return res
+      } catch {
+        return { ok: false, error: 'no-session' }
+      }
+    }
+
     // 挂载 / 卸载当前对话的聚焦工作区（path 应已由调用方经 fs.openFolder 受信；null = 卸载回全机通用助手）：
     // 覆盖层即时置位驱动界面，同时立即落库——否则首条消息若从飞书等远程通道发出，主进程读不到这次挂载。
     // 尚未建档的惰性会话由主进程跳过，仍随首发 chat:send 经 ensureSession 落库。
@@ -2455,6 +2481,7 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       send,
       stop,
       newSession,
+      forkSession,
       selectSession,
       deleteSession,
       renameSession,
@@ -2490,6 +2517,7 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
   }, [
     sessions,
     allSessions,
+    bgStreaming,
     pendingCards,
     dropPendingCard,
     currentSessionId,
