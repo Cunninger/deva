@@ -738,6 +738,8 @@ function promptText(view: PromptView): string {
       return `请确认定时任务「${view.title}」`
     case 'agent':
       return `请确认新角色「${view.name}」`
+    case 'perm':
+      return `请求批准操作：${view.summary || view.toolName}`
   }
 }
 

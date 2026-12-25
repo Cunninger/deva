@@ -1,0 +1,164 @@
+/* 工具操作授权确认卡（PermissionCard.tsx）：完全走全局设计 token，自动适配明暗主题 */
+.perm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+
+.perm-card.is-bare {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.perm-card.is-decided {
+  border-color: var(--border);
+  background: var(--bg-panel);
+}
+
+.perm-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.perm-card__icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.perm-card.is-decided .perm-card__icon {
+  color: var(--fg-muted);
+}
+
+.perm-card.is-ok .perm-card__icon {
+  color: var(--success);
+}
+
+.perm-card__title {
+  font-size: calc(13px * var(--cs, 1));
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.perm-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.perm-card__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(12.5px * var(--cs, 1));
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.perm-card__tool-icon {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+
+.perm-card__tag,
+.perm-card__warn,
+.perm-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.perm-card__tag {
+  background: var(--bg-inset);
+  color: var(--fg-muted);
+}
+
+.perm-card__warn {
+  background: rgba(217, 134, 11, 0.14);
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.perm-card__badge {
+  margin-left: auto;
+  background: var(--bg-inset);
+  color: var(--fg-muted);
+}
+
+.perm-card__badge--ok {
+  background: rgba(47, 158, 68, 0.12);
+  color: var(--success);
+}
+
+.perm-card__target {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  font-family: var(--font-mono);
+  font-size: calc(12px * var(--cs, 1));
+  color: var(--fg);
+  word-break: break-all;
+}
+
+.perm-card__target code,
+.perm-card__cmd code {
+  font-family: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+
+.perm-card__cmd {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  font-family: var(--font-mono);
+  font-size: calc(12px * var(--cs, 1));
+  line-height: 1.5;
+  color: var(--fg);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.perm-card__outside-hint {
+  font-size: 12px;
+  color: var(--warning);
+}
+
+.perm-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 2px;
+}
+
+.perm-card__actions-start,
+.perm-card__actions-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.perm-card__actions-end {
+  margin-left: auto;
+}

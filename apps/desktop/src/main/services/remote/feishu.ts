@@ -570,6 +570,41 @@ function promptCard(v: PromptView): Card {
     )
   }
 
+  if (v.kind === 'perm') {
+    const who = v.agent ? `${grey('来自子助手')}　${v.agent}\n` : ''
+    const warn = v.outsideWorkspace ? `<font color='red'>写入落点在当前已挂载工作区外</font>\n` : ''
+    const safeDetail = v.detail ? v.detail.replace(/```/g, '`\u200b``') : ''
+    const body = md(
+      [
+        `${who}${warn}**${v.summary || v.toolName}**`,
+        safeDetail ? `\n\`\`\`\n${clip(safeDetail, 2000)}\n\`\`\`` : ''
+      ].join('')
+    )
+    if (v.state !== 'open') {
+      const doneHead =
+        v.state === 'allow'
+          ? { title: '已允许操作', template: 'green' as const }
+          : v.state === 'always'
+            ? { title: '本会话已始终允许', template: 'green' as const }
+            : v.state === 'deny'
+              ? { title: '已拒绝操作', template: 'grey' as const }
+              : { title: '授权请求已结束', template: 'grey' as const }
+      return card([body], { ...doneHead, subtitle })
+    }
+    return card(
+      [
+        body,
+        { tag: 'hr' },
+        buttonRow([
+          button('拒绝', { k: 'perm', key: v.key, d: 'deny' }),
+          button('本会话始终允许', { k: 'perm', key: v.key, d: 'always' }),
+          button('允许一次', { k: 'perm', key: v.key, d: 'allow' }, 'primary')
+        ])
+      ],
+      { title: '请求操作授权', subtitle, template: 'orange' }
+    )
+  }
+
   if (v.state !== 'open')
     return card(
       [md(v.state === 'mounted' ? `已挂载：${code(v.root ?? '')}` : grey(v.state === 'skipped' ? '已跳过挂载。' : '请求已结束。'))],

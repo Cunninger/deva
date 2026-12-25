@@ -16,7 +16,8 @@ import {
   upsertPersona,
   type PersonaRecord
 } from '../personas'
-import { personaWorkspace } from '../role-home'
+import { personaWorkspace, roleHome } from '../role-home'
+import { describePermissionTarget } from '../permissions'
 import { resolveDefaultEffort, resolveDefaultModel, resolveModelRefOrNull } from '../model-resolve'
 import { previewSchedule } from '../tasks'
 import type { TaskCreateInput } from '../tasks-types'
@@ -778,10 +779,12 @@ function applyResolution(ev: Extract<ChatStreamEvent, { type: 'interaction_resol
   } else if (v.kind === 'mount') {
     v.state = ev.path ? 'mounted' : 'skipped'
     v.root = ev.path ?? undefined
+  } else if (v.kind === 'perm') {
+    v.state = ev.permDecision ?? 'cancelled'
   } else return
   renderPrompt(p)
   prompts.delete(ev.key)
-  const t = turns.get(p.turnId)
+  const t = p.turnId ? turns.get(p.turnId) : undefined
   if (t && t.status === 'waiting') {
     t.status = 'running'
     t.statusText = undefined
@@ -817,6 +820,34 @@ function onBusEvent({ turnId, sessionId, event }: ChatEventPayload): void {
   if (event.type === 'done') {
     const t = turns.get(turnId)
     if (t) finishTurn(t, event.stopReason)
+    return
+  }
+
+  if (event.type === 'permission_request') {
+    const s = getSession(sessionId)
+    const desc = describePermissionTarget(event.toolName, event.args, {
+      workspaceRoot: s?.focusRoot ?? null,
+      homeDir: roleHome(resolvePersonaId(s?.personaId))
+    })
+    openPrompt(turnId, sessionId, {
+      kind: 'perm',
+      key: event.key,
+      sessionId,
+      sessionTitle: sessionTitle(sessionId),
+      toolName: event.toolName,
+      summary: desc.summary,
+      ...(desc.detail ? { detail: desc.detail } : {}),
+      ...(event.outsideWorkspace ? { outsideWorkspace: true } : {}),
+      ...(event.agent ? { agent: event.agent } : {}),
+      state: 'open'
+    })
+    if (turnId) {
+      const bt = ensureTrack(turnId, sessionId, false)
+      bt.status = 'waiting'
+      bt.statusText = '等待你的决定'
+      scheduleFlush(bt, true)
+      setTurnTyping(bt, false)
+    }
     return
   }
 
@@ -1222,7 +1253,9 @@ async function sendToSession(chat: ChatAddress, text: string, anchor?: MessageHa
           ? '对话正在等你审阅计划，请在计划卡片上选择「批准并执行」或「继续完善」。'
           : p.view.kind === 'ask'
             ? '对话正在等你回答几个问题，请在卡片里逐题作答后提交。'
-            : '对话正在等你处理工作区挂载请求，请在卡片上操作。'
+            : p.view.kind === 'perm'
+              ? '对话正在等你批准工具操作，请在授权卡片上选择允许或拒绝。'
+              : '对话正在等你处理工作区挂载请求，请在卡片上操作。'
     })
   }
 
@@ -1309,6 +1342,14 @@ async function handleAction(a: InboundAction): Promise<ActionResult> {
       return rt.answerMount({ key: v.key, path: null })
         ? { ok: true, message: '已跳过挂载' }
         : { ok: false, message: '这个请求已经结束了。' }
+    case 'perm':
+      return rt.respondPermission?.({ key: v.key, decision: v.d })
+        ? {
+            ok: true,
+            message:
+              v.d === 'allow' ? '已允许本次操作' : v.d === 'always' ? '本会话已始终允许' : '已拒绝本次操作'
+          }
+        : { ok: false, message: '这个授权请求已经结束了。' }
     case 'use':
       if (!getSession(v.sid)) return { ok: false, message: '这个对话已经不存在了。' }
       if (!inScope(a.chat.channel, v.sid)) return { ok: false, message: '这个对话不在机器人的回复范围内。' }

@@ -15,6 +15,16 @@
 .chip.cf-mp__effort {
   padding-left: 4px;
 }
+.chip.cf-mp__perm.is-auto {
+  color: var(--warning);
+}
+.cf-mp__picon {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+}
+.cf-mp__picon.is-auto {
+  color: var(--warning);
+}
 
 /* ---------- 上下文圆环：只有图标的方形贴片，灰色、不带数字 ---------- */
 .cf-mp__ringbtn {

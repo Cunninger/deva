@@ -93,6 +93,11 @@ export function builtinCategory(name: string): BuiltinCategory | undefined {
   return traitsOf(name)?.category
 }
 
+/** 是否为已登记的内置工具（供权限闸门区分未知幻觉工具名与受控内置工具）。 */
+export function isBuiltinTool(name: string): boolean {
+  return traitsOf(name) !== undefined
+}
+
 /** 子智能体不给的工具（普通子智能体的工具表里没有；fork 沿用主对话工具表，靠工具循环里 depth > 0 拦下）。 */
 export const SUBAGENT_EXCLUDED = namesWhere((t) => t.subagent === false)
 /** 定时任务等无人值守的回合从工具表里剔除的工具。 */

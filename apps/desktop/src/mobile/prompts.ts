@@ -56,6 +56,7 @@ function resolved(view: PromptView, value: ActionValue, form: Record<string, str
   }
   if (value.k === 'plan' && view.kind === 'plan') return { ...view, state: value.d }
   if (value.k === 'mount' && view.kind === 'mount') return { ...view, state: 'skipped' }
+  if (value.k === 'perm' && view.kind === 'perm') return { ...view, state: value.d }
   if (value.k === 'autotask' && view.kind === 'autotask') return { ...view, state: value.a === 'create' ? 'created' : 'dismissed' }
   if (value.k === 'agent' && view.kind === 'agent') return { ...view, state: value.a === 'accept' ? 'accepted' : 'rejected' }
   return null

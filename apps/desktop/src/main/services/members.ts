@@ -73,10 +73,11 @@ export interface MemberRef {
   /** 旧版只记一项（2026-11-13 前）：读取时当作只有这一项的 openTasks（见 chat-members.ts openTasksOf）。 */
   openTask?: OpenTask
   /**
-   * 用户在成员会话里亲自改过模型 / 思考等级：此后以成员会话为准，派任务时不再按主对话同步覆盖。
+   * 用户在成员会话里亲自改过模型 / 思考等级 / 权限模式：此后以成员会话为准，派任务时不再按主对话同步覆盖。
    */
   modelSet?: boolean
   effortSet?: boolean
+  permSet?: boolean
 }
 
 /**

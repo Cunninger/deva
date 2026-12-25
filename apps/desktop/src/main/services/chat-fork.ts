@@ -200,6 +200,7 @@ export function forkSession(req: ChatForkRequest): ChatForkResult {
     focusRoot,
     model: src.model,
     effort: src.effort,
+    ...(src.permMode ? { permMode: src.permMode } : {}),
     lastRequestAt: src.lastRequestAt ?? src.updatedAt,
     ...(cut === src.messages.length && src.lastInputTokens ? { lastInputTokens: src.lastInputTokens } : {}),
     proposals: pruneRecord(src.proposals, liveUseIds),

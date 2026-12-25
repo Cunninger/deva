@@ -1,30 +1,34 @@
-import type {
-  AskOption,
-  AskQuestion,
-  AskResponse,
-  AttachmentChip,
-  AutoRetryReason,
-  ChatCompactRequest,
-  ChatCreateSessionRequest,
-  ChatInsertRequest,
-  ChatInsertResult,
-  ChatModelConfig,
-  ChatRenameSessionRequest,
-  ChatGenerateTitleRequest,
-  ChatGenerateTitleResponse,
-  ChatRewindApplyRequest,
-  ChatSendRequest,
-  ChatSetArchivedRequest,
-  ChatSetEffortRequest,
-  ChatSetFocusRequest,
-  ChatSetModelRequest,
-  ChatStreamEvent,
-  SideChatAskRequest,
-  DisplayMessage,
-  MountResponse,
-  PlanResponse,
-  ResolveAutotaskResult,
-  TakenInserts
+import {
+  isPermMode,
+  type AskOption,
+  type AskQuestion,
+  type AskResponse,
+  type AttachmentChip,
+  type AutoRetryReason,
+  type ChatCompactRequest,
+  type ChatCreateSessionRequest,
+  type ChatInsertRequest,
+  type ChatInsertResult,
+  type ChatModelConfig,
+  type ChatRenameSessionRequest,
+  type ChatGenerateTitleRequest,
+  type ChatGenerateTitleResponse,
+  type ChatRewindApplyRequest,
+  type ChatSendRequest,
+  type ChatSetArchivedRequest,
+  type ChatSetEffortRequest,
+  type ChatSetPermModeRequest,
+  type ChatSetFocusRequest,
+  type ChatSetModelRequest,
+  type ChatStreamEvent,
+  type SideChatAskRequest,
+  type DisplayMessage,
+  type MountResponse,
+  type PermMode,
+  type PermissionResponse,
+  type PlanResponse,
+  type ResolveAutotaskResult,
+  type TakenInserts
 } from '../../shared/chat-protocol'
 import { ipcMain, type BrowserWindow } from 'electron'
 import {
@@ -109,6 +113,7 @@ import {
 } from './chat-state'
 import { loadDisplay, displayOf } from './chat-display'
 import { cancelBackground, wakeForNotices } from './background-tasks'
+import { answerPermission, clearSessionPermissions } from './permissions'
 import { pendingHandoffs } from './chat-task-handoff'
 import { memberDispatches, memberGroupDone, markMemberSetting, setMemberFolder, setOpenTasks } from './chat-members'
 import {
@@ -144,6 +149,7 @@ export type {
   ChatStreamEvent,
   DisplayMessage,
   MountResponse,
+  PermissionResponse,
   PlanResponse,
   ResolveAutotaskResult
 }
@@ -277,6 +283,7 @@ export interface ChatRuntime {
   answerAsk(r: AskResponse): boolean
   decidePlan(r: PlanResponse): boolean
   answerMount(r: MountResponse): boolean
+  respondPermission(r: PermissionResponse): boolean
   /** 角色名片终态（接受时角色本体由调用方先行创建）。 */
   resolveProposal(sessionId: string, toolUseId: string, status: 'accepted' | 'rejected'): boolean
   /** 定时任务确认名片：create 即授权建任务，dismiss 忽略。 */
@@ -290,6 +297,7 @@ export interface ChatRuntime {
   isBusy(sessionId: string): boolean
   /** 以下三项由远程端（手机）调用，改完通知渲染层同步（正开着被删 / 归档的对话就离开，改了模型就以对话里存的为准）。 */
   setModel(sessionId: string, modelRef: string): boolean
+  setPermMode(sessionId: string, permMode: PermMode): boolean
   setArchived(sessionId: string, archived: boolean): boolean
   deleteSession(sessionId: string): void
 }
@@ -373,6 +381,18 @@ function setSessionModel(sessionId: string, modelRef: string): boolean {
   return true
 }
 
+/** 切换对话的权限模式并落库；成员会话记为亲自设定（不再跟随主对话覆盖）。对话尚未建档返回 false。 */
+function setSessionPermMode(sessionId: string, permMode: PermMode): boolean {
+  if (!isPermMode(permMode)) return false
+  const session = getSession(sessionId)
+  if (!session) return false
+  session.permMode = permMode
+  saveProject(sessionId)
+  markMemberSetting(session, 'permSet')
+  publishSessionsChanged()
+  return true
+}
+
 /** 归档 / 取消归档。进行中的对话不能归档（界面上已灰显，这里兜住点下去时回合才开始的情形）。 */
 function setArchived(sessionId: string, archived: boolean): boolean {
   const ok = !(archived && busySessions.has(sessionId)) && setSessionArchived(sessionId, archived)
@@ -399,6 +419,7 @@ function purgeSession(sessionId: string): void {
   abortSessionSideChats(sessionId)
   cancelBackground(sessionId)
   closeSessionPages(sessionId)
+  clearSessionPermissions(sessionId)
   deleteStoredSession(sessionId)
   pendingUndo.delete(sessionId)
   removeSessionCheckpoints(sessionId)
@@ -566,9 +587,14 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.handle(
     'chat:create-session',
     (_e, payload: ChatCreateSessionRequest): { ok: true } => {
-      const { sessionId, personaId, focusRoot, modelRef } = payload
+      const { sessionId, personaId, focusRoot, modelRef, permMode } = payload
       // 角色设了工作区（见 role-home.ts personaWorkspace）且调用方没指定：新对话一开始就挂载它。
-      ensureSession(sessionId, { personaId, focusRoot: focusRoot ?? personaWorkspace(personaId), model: modelRef })
+      ensureSession(sessionId, {
+        personaId,
+        focusRoot: focusRoot ?? personaWorkspace(personaId),
+        model: modelRef,
+        permMode: isPermMode(permMode) ? permMode : undefined
+      })
       saveProject(sessionId)
       return { ok: true }
     }
@@ -590,6 +616,12 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
       saveProject(payload.sessionId)
       markMemberSetting(session, 'effortSet')
     }
+    return { ok: true }
+  })
+
+  // 对话输入框切换权限模式：立即落库到本对话，惰性未建档的会话跳过（随首发落库），不改 updatedAt。
+  ipcMain.handle('chat:set-perm-mode', (_e, payload: ChatSetPermModeRequest): { ok: true } => {
+    if (payload && isPermMode(payload.permMode)) setSessionPermMode(payload.sessionId, payload.permMode)
     return { ok: true }
   })
 
@@ -994,6 +1026,10 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
     ok: answerMount(payload)
   }))
 
+  ipcMain.handle('chat:permission-response', (_e, payload: PermissionResponse): { ok: boolean } => ({
+    ok: answerPermission(payload)
+  }))
+
   // 挂上模块级桥接，供远程通道（remote/hub.ts）跨模块直调——与桌面 IPC 走同一套入口。
   chatRuntime = {
     send: (req) => sendMessage(req, true),
@@ -1002,12 +1038,18 @@ export function registerChatIpc(getWin: () => BrowserWindow | null): void {
     answerAsk,
     decidePlan,
     answerMount,
+    respondPermission: answerPermission,
     resolveProposal,
     resolveAutotask,
     isBusy: (sessionId) => busySessions.has(sessionId),
     setModel: (sessionId, modelRef) => {
       const ok = setSessionModel(sessionId, modelRef)
       if (ok) publishRemoteChange({ sessionId, kind: 'model' })
+      return ok
+    },
+    setPermMode: (sessionId, permMode) => {
+      const ok = setSessionPermMode(sessionId, permMode)
+      if (ok) publishRemoteChange({ sessionId, kind: 'permMode' })
       return ok
     },
     setArchived: (sessionId, archived) => {

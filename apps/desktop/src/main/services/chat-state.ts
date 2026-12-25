@@ -3,7 +3,8 @@
  * 以及几个模块共用的事件发送、编号与系统通知辅助。只被单个模块用到的状态留在该模块里。
  */
 import type {
-  ChatStreamEvent
+  ChatStreamEvent,
+  PermDecision
 } from '../../shared/chat-protocol'
 import { type BrowserWindow } from 'electron'
 import { publishChatEvent } from './chat-bus'
@@ -38,11 +39,25 @@ export const pendingMount = new Map<
   { resolve: (path: string | null) => void; turnId: string; sessionId: string }
 >()
 
-/** 各轮累计在等用户处置（作答 / 批准计划 / 挂载工作区）上的毫秒数：回合耗时要把它扣掉。轮结束即删。 */
+export type PermWaitVerdict = PermDecision | 'cancel'
+
+/** 待用户批准的工具权限请求（键 → resolve + 所属轮次与会话 + 信号清理）。 */
+export const pendingPerm = new Map<
+  string,
+  {
+    resolve: (verdict: PermWaitVerdict) => void
+    turnId: string
+    sessionId: string
+    dispose?: () => void
+  }
+>()
+
+/** 各轮累计在等用户处置（作答 / 批准计划 / 挂载工作区 / 批准权限）上的毫秒数：回合耗时要把它扣掉。轮结束即删。 */
 export const turnWaitMs = new Map<string, number>()
 
-/** 等用户处置的那段时间记到所属轮次上（见 turnWaitMs）。 */
+/** 等用户处置的那段时间记到所属轮次上（后台子智能体 turnId 为空串时不计入主轮表）。 */
 export function timedWait<T>(turnId: string, wait: Promise<T>): Promise<T> {
+  if (!turnId) return wait
   const t0 = Date.now()
   return wait.finally(() => turnWaitMs.set(turnId, (turnWaitMs.get(turnId) ?? 0) + Date.now() - t0))
 }
@@ -111,6 +126,12 @@ export function releasePending(turnId?: string): void {
     if (mine(p)) {
       pendingMount.delete(key)
       p.resolve(null)
+    }
+  for (const [key, p] of pendingPerm)
+    if (turnId === undefined || (turnId !== '' && p.turnId === turnId)) {
+      pendingPerm.delete(key)
+      p.dispose?.()
+      p.resolve('cancel')
     }
 }
 

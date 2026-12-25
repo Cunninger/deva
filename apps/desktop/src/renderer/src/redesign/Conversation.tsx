@@ -756,14 +756,24 @@ export function Conversation({
     )
   }
 
-  // 成员正等你处理的卡（只在主对话里显示；成员对话里卡片就在它自己的对话流中）。
+  // 成员正等你处理的卡（只在主对话里显示；成员对话里卡片就在它自己的对话流中），以及当前对话后台子智能体的待决授权卡。
   // 主对话里另有主角色建成员时「为成员选择文件夹」的卡（create_member 的 pick_folder）：同样放在对话末尾，不进消息流。
+  const bgPerms: MemberWait[] = (pendingCards[currentSessionId] ?? [])
+    .filter((c) => c.kind === 'perm' && c.bg)
+    .map((card) => ({
+      sid: currentSessionId,
+      name: (card.kind === 'perm' && card.agent) || owner?.name || 'Deva',
+      persona: owner,
+      card,
+      noLog: true
+    }))
   const waits: MemberWait[] = memberView
-    ? []
+    ? bgPerms
     : [
         ...(pendingCards[currentSessionId] ?? [])
           .filter((c) => c.kind === 'mount' && c.member)
           .map((card) => ({ sid: currentSessionId, name: (card.kind === 'mount' && card.member) || '', card, isNew: true })),
+        ...bgPerms,
         ...members.flatMap((m): MemberWait[] => {
           const handoff = browserState?.handoff[m.meta.sessionId]
           return [
@@ -899,8 +909,8 @@ export function Conversation({
                 )}
                 {/* 等主智能体汇总的后台子智能体（同上，不进对话记录，全部结束时消失）。 */}
                 {isTail && !memberView && <SubagentProgressNotice ownerName={owner?.name ?? 'Deva'} />}
-                {/* 成员在等你处理（不进对话记录，处理完消失）。按会话重挂载，展开与回执不串到别的对话。 */}
-                {isTail && !memberView && (
+                {/* 成员或后台子智能体在等你处理（不进对话记录，处理完消失）。按会话重挂载，展开与回执不串到别的对话。 */}
+                {isTail && (!memberView || waits.length > 0) && (
                   <MemberAsks
                     key={currentSessionId}
                     waits={waits}

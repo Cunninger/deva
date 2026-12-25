@@ -75,7 +75,9 @@ import { useProfile } from '../../store/profile'
 import { TaskConfirmCard } from './TaskConfirmCard'
 import { DeliverablesCard } from './DeliverablesCard'
 import { WorkspaceMountCard } from './MountCard'
+import { PermissionCard, TimelinePerm } from './PermissionCard'
 import { TodoItemList } from './Todos'
+import type { PermDecision } from '../../../../shared/chat-protocol'
 
 /**
  * 助手消息的块渲染（对话优先外壳复用）：文本 / 思考、工具调用与子智能体（时间轴，每步一个节点）/
@@ -595,6 +597,7 @@ export function BlockView({
   onAsk,
   onPlan,
   onMountReq,
+  onPerm,
   onOpenProposal,
   onOpenAutotask,
   bare,
@@ -608,6 +611,8 @@ export function BlockView({
   onPlan?: (key: string, decision: 'approve' | 'keep' | 'ignore', feedback?: string) => void
   /** 回应「请求挂载工作区」（path=已选目录 / null=暂不挂载）。缺省 → 卡片只读展示。 */
   onMountReq?: (key: string, path: string | null) => void
+  /** 回应工具授权请求（缺省 → 使用当前会话 respondPermission）。 */
+  onPerm?: (key: string, decision: PermDecision) => void
   /** 点角色名片 → 打开预填的 PersonaEditor（缺省 → 名片只读展示）。 */
   onOpenProposal?: (block: Extract<ChatBlock, { kind: 'agentcard' }>) => void
   /** created 态定时任务名片「打开任务会话」（缺省 → 不显跳转）。 */
@@ -663,6 +668,10 @@ export function BlockView({
 
   if (block.kind === 'mount') {
     return <MountRequestCard block={block} onMountReq={onMountReq} bare={bare} extra={extra} hint={hint} />
+  }
+
+  if (block.kind === 'perm') {
+    return <PermissionCard block={block} onRespond={onPerm} bare={bare} extra={extra} />
   }
 
   // 步骤边界标记：只服务于重连时丢残缺尾部的判定，不渲染。
@@ -1855,6 +1864,7 @@ export function Timeline({
         if (b.kind === 'ask') return <TimelineAsk key={b.key} block={b} />
         if (b.kind === 'plan') return <TimelinePlan key={b.key} block={b} />
         if (b.kind === 'mount') return <TimelineMount key={b.key} block={b} />
+        if (b.kind === 'perm') return <TimelinePerm key={b.key} block={b} />
         if (b.kind === 'todolist') return <TimelineTodo key={b.id} block={b} />
         if (b.kind === 'insert')
           return <TimelineInsert key={`i${index}`} text={b.text} attachments={b.attachments} />
@@ -1905,6 +1915,7 @@ function isTimelineStep(b: ChatBlock): boolean {
       return b.answers !== undefined
     case 'plan':
     case 'mount':
+    case 'perm':
       return Boolean(b.decided)
     default:
       return false
@@ -1965,6 +1976,7 @@ function isPinned(b: ChatBlock): boolean {
       return b.answers === undefined
     case 'plan':
     case 'mount':
+    case 'perm':
       return !b.decided
     default:
       return false

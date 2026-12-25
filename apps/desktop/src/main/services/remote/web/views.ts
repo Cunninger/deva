@@ -230,6 +230,7 @@ export function promptMember(view: PromptView): WebPromptMember | undefined {
 export function memberWaitText(view: PromptView, m: WebPromptMember): string {
   if (view.kind === 'ask') return `${m.name}在等你回答`
   if (view.kind === 'plan') return `${m.name}在等你批准计划`
+  if (view.kind === 'perm') return `${m.name}在等你批准操作`
   return m.isNew ? `新成员${m.name}在等你选择文件夹` : `${m.name}在等你选择文件夹`
 }
 

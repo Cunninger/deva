@@ -234,6 +234,48 @@ const zhCN: MessageTree = {
       on: '开启',
       onHint: '开启思考（该模型无法设置思考等级）'
     },
+    perm: {
+      title: '权限模式',
+      modes: {
+        ask: '逐次确认',
+        acceptEdits: '自动接受编辑',
+        auto: '全自动'
+      },
+      short: {
+        ask: '逐次确认',
+        acceptEdits: '接受编辑',
+        auto: '全自动'
+      },
+      hints: {
+        ask: '修改文件、运行命令或调用外部工具前均需确认',
+        acceptEdits: '自动接受已挂载工作区内编辑，命令与工作区外写入需确认',
+        auto: '自动放行所有文件修改、命令执行与外部工具调用'
+      },
+      cardTitle: '请求操作授权',
+      subagentFrom: '子智能体：{name}',
+      outsideWorkspace: '工作区外',
+      outsideHint: '目标路径不在当前已挂载的工作区目录内',
+      allowOnce: '允许一次',
+      allowSession: '本会话始终允许',
+      deny: '拒绝',
+      decided: {
+        allow: '已允许本次操作',
+        always: '本会话已始终允许',
+        deny: '已拒绝操作',
+        cancelled: '授权请求已取消'
+      },
+      tools: {
+        write_file: '写入文件',
+        edit_file: '编辑文件',
+        run_command: '运行命令',
+        browser: '浏览器操作',
+        memory_write: '写入记忆',
+        memory_delete: '删除记忆',
+        create_skill: '创建技能',
+        create_mcp: '配置 MCP 服务',
+        mcp: '调用外部工具'
+      }
+    },
     // 输入框上下文圆环与卡片（redesign/ContextRing.tsx）
     panel: {
       context: '上下文容量',
@@ -840,6 +882,7 @@ const zhCN: MessageTree = {
     chatFontMd: '标准',
     chatFontLg: '大',
     chatFontXl: '特大',
+    defaultPermMode: '默认权限模式',
     closeToTray: '关闭窗口时驻留托盘',
     webSearch: {
       title: '联网搜索',
@@ -1201,6 +1244,7 @@ const zhCN: MessageTree = {
       waitPlan: '{name}在等你批准计划',
       waitMount: '{name}在等你选择文件夹',
       waitPick: '新成员{name}在等你选择文件夹',
+      waitPerm: '{name}在等你批准操作',
       waitBrowser: {
         login: '{name}在等你登录网页',
         captcha: '{name}在等你完成网页验证',
@@ -1221,6 +1265,8 @@ const zhCN: MessageTree = {
       donePick: '已为{name}选择文件夹',
       doneNoLimit: '{name}不限文件夹',
       doneNoMount: '{name}暂不挂载',
+      donePermOk: '已批准{name}的操作',
+      donePermDeny: '已拒绝{name}的操作',
       waitShort: '在等你处理',
       count: '{n} 位成员',
       countOne: '1 位成员',
@@ -1844,6 +1890,48 @@ const en: MessageTree = {
       on: 'On',
       onHint: 'Turn thinking on (this model has no thinking levels)'
     },
+    perm: {
+      title: 'Permission mode',
+      modes: {
+        ask: 'Ask every time',
+        acceptEdits: 'Accept edits',
+        auto: 'Full auto'
+      },
+      short: {
+        ask: 'Ask',
+        acceptEdits: 'Accept edits',
+        auto: 'Auto'
+      },
+      hints: {
+        ask: 'Ask before editing files, running commands, or calling external tools',
+        acceptEdits: 'Auto-accept edits inside the mounted workspace; ask for commands and outside writes',
+        auto: 'Automatically allow all file edits, commands, and external tools'
+      },
+      cardTitle: 'Approval required',
+      subagentFrom: 'Subagent: {name}',
+      outsideWorkspace: 'Outside workspace',
+      outsideHint: 'Target path is outside the currently mounted workspace folder',
+      allowOnce: 'Allow once',
+      allowSession: 'Always allow in chat',
+      deny: 'Deny',
+      decided: {
+        allow: 'Allowed once',
+        always: 'Allowed for this chat',
+        deny: 'Denied',
+        cancelled: 'Approval cancelled'
+      },
+      tools: {
+        write_file: 'Write file',
+        edit_file: 'Edit file',
+        run_command: 'Run command',
+        browser: 'Browser action',
+        memory_write: 'Save memory',
+        memory_delete: 'Delete memory',
+        create_skill: 'Create skill',
+        create_mcp: 'Configure MCP server',
+        mcp: 'Call external tool'
+      }
+    },
     panel: {
       context: 'Context',
       approx: '~{n}',
@@ -2440,6 +2528,7 @@ const en: MessageTree = {
     chatFontMd: 'Default',
     chatFontLg: 'Large',
     chatFontXl: 'Extra large',
+    defaultPermMode: 'Default permission',
     closeToTray: 'Keep in tray when window closes',
     webSearch: {
       title: 'Web Search',
@@ -2802,6 +2891,7 @@ const en: MessageTree = {
       waitPlan: '{name} is waiting for you to approve a plan',
       waitMount: '{name} is waiting for you to pick a folder',
       waitPick: 'New member {name} is waiting for you to pick a folder',
+      waitPerm: '{name} is waiting for your approval',
       waitBrowser: {
         login: '{name} is waiting for you to sign in on a web page',
         captcha: '{name} is waiting for you to complete a web verification',
@@ -2820,6 +2910,8 @@ const en: MessageTree = {
       donePick: 'Picked a folder for {name}',
       doneNoLimit: 'No folder limit for {name}',
       doneNoMount: '{name}: not mounted',
+      donePermOk: 'Approved {name}’s action',
+      donePermDeny: 'Denied {name}’s action',
       waitShort: 'Needs you',
       count: '{n} members',
       countOne: '1 member',

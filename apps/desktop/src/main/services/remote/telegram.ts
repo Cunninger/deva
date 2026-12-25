@@ -719,6 +719,38 @@ function promptRendered(v: Exclude<PromptView, { kind: 'ask' }>, act: (v: Action
     }
   }
 
+  if (v.kind === 'perm') {
+    const info = [
+      v.agent ? `${i('来自子助手')}　${esc(v.agent)}` : '',
+      v.outsideWorkspace ? b('⚠️ 写入落点在当前已挂载工作区外') : '',
+      b(esc(v.summary || v.toolName)),
+      v.detail ? `<pre>${esc(clip(v.detail, 2000))}</pre>` : ''
+    ]
+      .filter(Boolean)
+      .join('\n')
+    if (v.state !== 'open') {
+      const doneTitle =
+        v.state === 'allow'
+          ? '已允许操作'
+          : v.state === 'always'
+            ? '本会话已始终允许'
+            : v.state === 'deny'
+              ? '已拒绝操作'
+              : '授权请求已结束'
+      return { html: `${head(doneTitle, v.sessionTitle)}\n\n${info}` }
+    }
+    return {
+      html: `${head('请求操作授权', v.sessionTitle)}\n\n${info}`,
+      keyboard: [
+        [
+          btn('拒绝', { k: 'perm', key: v.key, d: 'deny' }),
+          btn('始终允许', { k: 'perm', key: v.key, d: 'always' }),
+          btn('允许一次', { k: 'perm', key: v.key, d: 'allow' })
+        ]
+      ]
+    }
+  }
+
   if (v.state !== 'open')
     return {
       html: `${head('工作区挂载', v.sessionTitle)}\n\n${

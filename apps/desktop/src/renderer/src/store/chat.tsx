@@ -26,18 +26,22 @@ import { useToast } from '../components/ToastProvider'
 import { useModels, findActive, hasUsableModel } from './models'
 import { useWorkspace } from './workspace'
 import { useRemoteSync } from './remote-sync'
+import { useDefaultPermMode } from './perm-default'
 import { formatTokens } from '../../../shared/context'
 import { normalizeAgentDraft, normalizeAutotaskDraft, type AgentDraft, type AutotaskDraft } from '../../../shared/drafts'
-import type {
-  AskOption,
-  AskQuestion,
-  ChatForkResult,
-  ChatGenerateTitleResponse,
-  ChatStreamEvent as StreamEvent,
-  DisplayMessage,
-  ForkedFromMeta,
-  HandoffInfo,
-  PendingInsertInfo
+import {
+  isPermMode,
+  type AskOption,
+  type AskQuestion,
+  type ChatForkResult,
+  type ChatGenerateTitleResponse,
+  type ChatStreamEvent as StreamEvent,
+  type DisplayMessage,
+  type ForkedFromMeta,
+  type HandoffInfo,
+  type PendingInsertInfo,
+  type PermDecision,
+  type PermMode
 } from '../../../shared/chat-protocol'
 
 /** 交互卡与交接的协议类型：与主进程共用 shared/chat-protocol.ts。 */
@@ -174,6 +178,22 @@ export type ChatBlock =
     }
   | {
       /**
+       * 工具权限确认卡：受控工具（写入 / 执行 / 创建 / MCP）在当前权限模式下等待用户决定。
+       * 只活在本次运行的渲染态（不落边车）：重开时对应工具调用节点已写明执行或拒绝摘要，绝不残留僵尸按钮。
+       */
+      kind: 'perm'
+      key: string
+      toolName: string
+      args: unknown
+      target?: string
+      outsideWorkspace?: boolean
+      agent?: string
+      parent?: string
+      bg?: boolean
+      decided?: PermDecision | 'cancelled'
+    }
+  | {
+      /**
        * 已完成的待办清单卡：todo_write 令清单全部完成时落在对话流里，可展开查看条目。
        * 纯展示（不进模型上下文）；重开时由主进程按 todos 边车在同一位置重建。
        */
@@ -215,8 +235,8 @@ export type ChatBlock =
    */
   | { kind: 'insert'; text: string; attachments?: AttachChip[] }
 
-/** 成员会话里正等用户处理的交互卡（提问 / 计划 / 选文件夹）：主对话末尾以胶囊 + 卡片呈现，当场处理。 */
-export type PendingCard = Extract<ChatBlock, { kind: 'ask' | 'plan' | 'mount' }>
+/** 成员会话里正等用户处理的交互卡（提问 / 计划 / 选文件夹 / 权限确认）及主对话后台子智能体待批卡。 */
+export type PendingCard = Extract<ChatBlock, { kind: 'ask' | 'plan' | 'mount' | 'perm' }>
 
 export interface ChatMessage {
   id: string
@@ -256,6 +276,8 @@ export interface SessionMeta {
   model?: string
   /** 本对话思考等级；缺省 = 尚未定格（打开时定格为「最近使用」）。见 chat store 的 bindings.effort。 */
   effort?: EffortLevel
+  /** 本对话显式设定的权限模式；缺省 = 跟随全局默认权限模式。 */
+  permMode?: PermMode
   /** 已归档（不在左侧对话列表里显示）；缺省 = 未归档。 */
   archived?: boolean
   /** 项目成员名单（含已移除的）。成员会话本身不在 sessions 里，从这里找。 */
@@ -336,6 +358,8 @@ function resolveCard(
       }
     if (ev.kind === 'mount' && b.kind === 'mount' && b.key === ev.key && !b.decided)
       return { ...b, decided: ev.path ? ('mounted' as const) : ('skipped' as const), root: ev.path ?? undefined }
+    if (ev.kind === 'perm' && b.kind === 'perm' && b.key === ev.key && !b.decided)
+      return { ...b, decided: ev.permDecision ?? ('cancelled' as const) }
     return b
   })
 }
@@ -415,8 +439,15 @@ interface ChatContextValue {
    * 期间用户可能已切走，故由调用方钉住回滚时的会话 id，免得撤到别的会话头上。
    */
   rewindUndo: (sessionId?: string) => Promise<RewindUndoResult>
-  /** 当前对话的绑定（覆盖层优先于已落库真值）：驱动头像 / 工作区 chip / 模型与思考等级选择器。 */
-  currentBinding: { personaId?: string; focusRoot: string | null; model?: string; effort?: EffortLevel }
+  /** 当前对话的绑定（覆盖层优先于已落库真值）：驱动头像 / 工作区 chip / 模型、思考等级与权限模式选择器。 */
+  currentBinding: {
+    personaId?: string
+    focusRoot: string | null
+    model?: string
+    effort?: EffortLevel
+    permMode?: PermMode
+    effectivePermMode: PermMode
+  }
   /**
    * 「草稿会话」：当前会话尚未落库（不在 sessions 里）但已绑定身份（有 personaId）时合成的一条会话元信息，
    * 供左侧列表即时呈现这条「空对话」——与角色开启新对话时立刻出现在聊天列表，内容可为空。
@@ -432,6 +463,8 @@ interface ChatContextValue {
   setSessionModel: (modelRef: string) => void
   /** 设置**当前对话**的思考等级（只改当前对话，立即落库；不动全局「最近使用」，那由调用方另记）。 */
   setSessionEffort: (level: EffortLevel) => void
+  /** 设置**当前对话**的权限模式（只改当前对话并立即落库，不动全局默认模式）。 */
+  setSessionPermMode: (mode: PermMode) => void
   /**
    * 各会话正等用户处理的交互卡（键=sessionId，见 PendingCard）：主对话据此在末尾为成员显示「在等你回答」的胶囊与卡片。
    * 卡片答复 / 在别处收敛 / 该会话本轮结束即移除。
@@ -458,6 +491,8 @@ interface ChatContextValue {
    * 把主进程刚就地设好的 focusRoot 覆盖回去。就地把该卡收敛为终态。
    */
   respondMount: (key: string, path: string | null, sessionId?: string) => void
+  /** 回应工具权限确认卡（allow=允许一次 / always=本会话始终允许 / deny=拒绝），并就地收敛卡片。 */
+  respondPermission: (key: string, decision: PermDecision, sessionId?: string) => void
   /**
    * 落定角色名片终态（接受/拒绝）：就地把名片状态收敛为终态并持久化（防重开退回 pending / 重复建角色）。
    * 「接受」建角色的写入（personas:upsert）由编辑器直接发起，本方法只管名片状态与终态落库。
@@ -537,9 +572,11 @@ const ACTION_KEYS: Record<ChatActionKey, true> = {
   mountFocus: true,
   setSessionModel: true,
   setSessionEffort: true,
+  setSessionPermMode: true,
   respondAsk: true,
   respondPlan: true,
   respondMount: true,
+  respondPermission: true,
   resolveProposal: true,
   resolveAutotask: true,
   cancelTodoList: true,
@@ -849,6 +886,20 @@ function reduceBlocks(blocks: ChatBlock[], ev: StreamEvent): ChatBlock[] {
         ...(ev.member ? { member: ev.member } : {})
       })
       return next
+    case 'permission_request':
+      // 后台子智能体的授权卡不属于当前流式气泡，统一经 pendingCards 在对话末尾待处理区展示。
+      if (ev.bg) return blocks
+      next.push({
+        kind: 'perm',
+        key: ev.key,
+        toolName: ev.toolName,
+        args: ev.args,
+        ...(ev.target ? { target: ev.target } : {}),
+        ...(ev.outsideWorkspace ? { outsideWorkspace: true } : {}),
+        ...(ev.agent ? { agent: ev.agent } : {}),
+        ...(ev.parent ? { parent: ev.parent } : {})
+      })
+      return next
     case 'insert':
       next.push({ kind: 'insert', text: ev.text, ...(ev.attachments?.length ? { attachments: ev.attachments } : {}) })
       return next
@@ -897,6 +948,7 @@ function hasVisibleAnswer(blocks: ChatBlock[]): boolean {
       b.kind === 'subagent' ||
       b.kind === 'ask' ||
       b.kind === 'mount' ||
+      b.kind === 'perm' ||
       b.kind === 'error' ||
       b.kind === 'notice'
   )
@@ -984,6 +1036,10 @@ function settleOpenCards(list: ChatMessage[]): ChatMessage[] {
         touched = true
         return { ...b, decided: 'skipped' as const }
       }
+      if (b.kind === 'perm' && !b.decided) {
+        touched = true
+        return { ...b, decided: 'cancelled' as const }
+      }
       return b
     })
     if (!touched) return m
@@ -1044,6 +1100,7 @@ function hasAttention(messages: ChatMessage[]): boolean {
       (b.kind === 'ask' && b.answers === undefined) ||
       (b.kind === 'plan' && !b.decided) ||
       (b.kind === 'mount' && !b.decided) ||
+      (b.kind === 'perm' && !b.decided) ||
       ((b.kind === 'agentcard' || b.kind === 'autotaskcard') && b.status === 'pending')
   )
 }
@@ -1070,6 +1127,7 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
   const toast = useToast()
   const { activeModel, providers, activeEffort, ready: modelsReady } = useModels()
   const { activeProject } = useWorkspace()
+  const defaultPermMode = useDefaultPermMode()
   // 流事件订阅只挂载一次，经 ref 读当前语言的 t（切语言不必重订阅）。
   const tRef = useRef(t)
   useEffect(() => {
@@ -1087,11 +1145,16 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
   const [pendingCards, setPendingCards] = useState<Record<string, PendingCard[]>>({})
   const pendingCardsRef = useRef(pendingCards)
   pendingCardsRef.current = pendingCards
-  const dropPendingCard = useCallback((sid: string, key?: string): void => {
+  const dropPendingCard = useCallback((sid: string, key?: string, keepBg = false): void => {
     setPendingCards((prev) => {
       const list = prev[sid]
       if (!list) return prev
-      const left = key === undefined ? [] : list.filter((c) => c.key !== key)
+      const left =
+        key === undefined
+          ? keepBg
+            ? list.filter((c) => c.kind === 'perm' && c.bg)
+            : []
+          : list.filter((c) => c.key !== key)
       if (left.length === list.length) return prev
       const next = { ...prev }
       if (left.length) next[sid] = left
@@ -1112,6 +1175,7 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
         focusRoot?: string | null
         model?: string
         effort?: EffortLevel
+        permMode?: PermMode
         createdAt?: number
       }
     >
@@ -1155,6 +1219,7 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
         focusRoot?: string | null
         model?: string
         effort?: EffortLevel
+        permMode?: PermMode
         createdAt?: number
       }
     ): void => {
@@ -1444,25 +1509,47 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       const localStreaming = runtimesRef.current.get(sid)?.streaming === true
 
       // 交互卡另记一份到 pendingCards（不 return，照常并入气泡）：成员会话的卡没人打开着看，主对话靠它在末尾显示胶囊与卡片。
-      if (ev.type === 'ask_user' || ev.type === 'plan_review' || ev.type === 'mount_request') {
+      if (
+        ev.type === 'ask_user' ||
+        ev.type === 'plan_review' ||
+        ev.type === 'mount_request' ||
+        ev.type === 'permission_request'
+      ) {
         const card: PendingCard =
           ev.type === 'ask_user'
             ? { kind: 'ask', key: ev.key, questions: ev.questions }
             : ev.type === 'plan_review'
               ? { kind: 'plan', key: ev.key, plan: ev.plan }
-              : {
-                  kind: 'mount',
-                  key: ev.key,
-                  ...(ev.question ? { question: ev.question } : {}),
-                  ...(ev.member ? { member: ev.member } : {})
-                }
+              : ev.type === 'mount_request'
+                ? {
+                    kind: 'mount',
+                    key: ev.key,
+                    ...(ev.question ? { question: ev.question } : {}),
+                    ...(ev.member ? { member: ev.member } : {})
+                  }
+                : {
+                    kind: 'perm',
+                    key: ev.key,
+                    toolName: ev.toolName,
+                    args: ev.args,
+                    ...(ev.target ? { target: ev.target } : {}),
+                    ...(ev.outsideWorkspace ? { outsideWorkspace: true } : {}),
+                    ...(ev.agent ? { agent: ev.agent } : {}),
+                    ...(ev.parent ? { parent: ev.parent } : {}),
+                    ...(ev.bg ? { bg: true } : {})
+                  }
         setPendingCards((prev) => ({
           ...prev,
           [sid]: [...(prev[sid] ?? []).filter((c) => c.key !== card.key), card]
         }))
       }
-      if (ev.type === 'interaction_resolved') dropPendingCard(sid, ev.key)
-      if (ev.type === 'done') dropPendingCard(sid)
+      if (ev.type === 'interaction_resolved') {
+        dropPendingCard(sid, ev.key)
+        if (!localStreaming && runtimesRef.current.has(sid)) {
+          patchCardBlocks(sid, (blocks) => resolveCard(blocks, ev))
+        }
+      }
+      if (ev.type === 'done') dropPendingCard(sid, undefined, true)
 
       // 成员交差已记进主对话、以成员的身份显示（会话级，主对话空闲时才发）：同一条新回复，不在看就记未读；缓存着该对话
       // 就以主进程为准重载。正流式时（刚发出新一轮、主进程还没登记忙）等这一轮 done 时再重载。
@@ -1774,6 +1861,17 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
         setBindings(map)
       }
       void refreshSessions()
+    },
+    onPermMode: (sid) => {
+      const cur = bindingsRef.current.get(sid)
+      if (cur?.permMode !== undefined) {
+        const { permMode: _stale, ...rest } = cur
+        const map = new Map(bindingsRef.current)
+        map.set(sid, rest)
+        bindingsRef.current = map
+        setBindings(map)
+      }
+      void refreshSessions()
     }
   })
 
@@ -1843,6 +1941,8 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
     focusRoot: string | null
     model?: string
     effort?: EffortLevel
+    permMode?: PermMode
+    effectivePermMode: PermMode
   }>(
     () => {
       const meta = allSessions.find((s) => s.id === currentSessionId)
@@ -1853,9 +1953,20 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       // model：覆盖层优先（尚未落库的快照/刚切换）；否则落库真值。均缺省 = undefined（跟随全局默认）。
       const model = ov && ov.model !== undefined ? ov.model : meta?.model
       const effort = ov?.effort ?? meta?.effort
-      return { personaId, focusRoot: focusRoot ?? null, model, effort }
+      const permMode = ov?.permMode ?? meta?.permMode
+      let effectivePermMode: PermMode = isPermMode(permMode) ? permMode : defaultPermMode
+      if (meta?.parentId && !isPermMode(ov?.permMode)) {
+        const main = allSessions.find((s) => s.id === meta.parentId)
+        const ref = main?.members?.find((m) => m.sessionId === currentSessionId)
+        if (!ref?.permSet) {
+          const parentOv = main ? bindings.get(main.id)?.permMode : undefined
+          const parentMode = parentOv ?? main?.permMode
+          effectivePermMode = isPermMode(parentMode) ? parentMode : defaultPermMode
+        }
+      }
+      return { personaId, focusRoot: focusRoot ?? null, model, effort, permMode, effectivePermMode }
     },
-    [currentSessionId, allSessions, bindings]
+    [currentSessionId, allSessions, bindings, defaultPermMode]
   )
 
   // 当前对话尚无自己的模型（新建时角色没设偏好模型、旧版本遗留对话等）→ 把此刻显示的
@@ -1913,7 +2024,8 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       personaId: ov.personaId,
       focusRoot: ov.focusRoot ?? null,
       model: ov.model,
-      effort: ov.effort
+      effort: ov.effort,
+      permMode: ov.permMode
     }
   }, [currentSessionId, allSessions, bindings])
 
@@ -2046,7 +2158,8 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
           // 仍跟随最近使用（即新对话默认）。所选模型已被删除时这里记下的是回落后的实际模型。
           modelRef: `${model.provider.id}:${model.model.id}`,
           // 本对话思考等级：同 modelRef 恒记下这一轮实际使用的等级（尚未定格则取「最近使用」）。
-          effort: binding?.effort ?? meta?.effort ?? activeEffort
+          effort: binding?.effort ?? meta?.effort ?? activeEffort,
+          ...(isPermMode(binding?.permMode) ? { permMode: binding.permMode } : {})
         })
         patchRuntime(sid, (r) => ({ ...r, turnId }))
         // 主进程发送时已惰性建档并落盘：立即刷新左侧，让新会话即时出现并高亮
@@ -2178,6 +2291,17 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       setBinding(sid, { effort: level })
       void (async () => {
         await window.deva.chat.setEffort({ sessionId: sid, effort: level })
+        await refreshSessions()
+      })()
+    }
+
+    // 设置当前对话权限模式：只改当前对话并立即落库（惰性未建档的空对话先存覆盖层，随首发落库）。
+    const setSessionPermMode = (mode: PermMode): void => {
+      if (!isPermMode(mode)) return
+      const sid = sessionIdRef.current
+      setBinding(sid, { permMode: mode })
+      void (async () => {
+        await window.deva.chat.setPermMode({ sessionId: sid, permMode: mode })
         await refreshSessions()
       })()
     }
@@ -2416,6 +2540,23 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       )
     }
 
+    const respondPermission = (key: string, decision: PermDecision, sessionId?: string): void => {
+      const sid = sessionId ?? sessionIdRef.current
+      dropPendingCard(sid, key)
+      patchCardBlocks(sid, (blocks) =>
+        blocks.map((b) => (b.kind === 'perm' && b.key === key ? { ...b, decided: decision } : b))
+      )
+      void (async () => {
+        const r = await window.deva.chat.respondPermission({ key, decision })
+        if (r?.ok) return
+        patchCardBlocks(sid, (blocks) =>
+          blocks.map((b) =>
+            b.kind === 'perm' && b.key === key ? { ...b, decided: 'cancelled' as const } : b
+          )
+        )
+      })()
+    }
+
     const resolveProposal = (toolId: string, status: 'accepted' | 'rejected'): void => {
       const sid = sessionIdRef.current
       // 就地把名片收敛为终态（名片属当前所视会话；惰性名片重开后不在末条助手消息里，故遍历全部）。
@@ -2498,10 +2639,12 @@ export function ChatProvider({ children }: { children: ReactNode }): React.JSX.E
       mountFocus,
       setSessionModel,
       setSessionEffort,
+      setSessionPermMode,
       pendingCards,
       respondAsk,
       respondPlan,
       respondMount,
+      respondPermission,
       resolveProposal,
       resolveAutotask,
       todos: todoStates.get(currentSessionId) ?? EMPTY_TODOS,

@@ -7,6 +7,16 @@
 import type { AgentDraft, AutotaskDraft } from './drafts'
 import type { EffortLevel } from './effort'
 
+/** 对话工具权限模式：逐次确认 / 自动接受已挂载工作区内编辑（默认）/ 全自动。 */
+export type PermMode = 'ask' | 'acceptEdits' | 'auto'
+
+export function isPermMode(v: unknown): v is PermMode {
+  return v === 'ask' || v === 'acceptEdits' || v === 'auto'
+}
+
+/** 用户对单次工具授权请求的决定：允许一次 / 本会话始终允许 / 拒绝。 */
+export type PermDecision = 'allow' | 'always' | 'deny'
+
 // ── 被协议引用的小类型（原定义处已改为从这里再导出）──
 
 /**
@@ -123,6 +133,8 @@ export interface ChatSendRequest {
   modelRef?: string
   /** 本对话生效的思考等级：发送时恒带上并落库（同 modelRef，防别处切换串到本对话）；缺省 = 不改。 */
   effort?: EffortLevel
+  /** 本对话显式设定的权限模式；缺省 = 不改（未设定时回落全局默认权限模式）。 */
+  permMode?: PermMode
 }
 
 /**
@@ -214,6 +226,7 @@ export interface ForkedSessionMeta {
   focusRoot?: string | null
   model?: string
   effort?: EffortLevel
+  permMode?: PermMode
   archived?: boolean
   forkedFrom?: ForkedFromMeta
 }
@@ -230,6 +243,7 @@ export interface ChatCreateSessionRequest {
   personaId?: string
   focusRoot?: string | null
   modelRef?: string
+  permMode?: PermMode
 }
 
 /** 对话输入框切换本对话模型（立即落库，不等下一次发送）。见 chat:set-model。 */
@@ -242,6 +256,12 @@ export interface ChatSetModelRequest {
 export interface ChatSetEffortRequest {
   sessionId: string
   effort: EffortLevel
+}
+
+/** 对话输入框切换本对话权限模式（立即落库，不等下一次发送）。见 chat:set-perm-mode。 */
+export interface ChatSetPermModeRequest {
+  sessionId: string
+  permMode: PermMode
 }
 
 /**
@@ -324,7 +344,7 @@ export interface ChatSetArchivedRequest {
  */
 export interface ChatRemoteChange {
   sessionId: string
-  kind: 'read' | 'deleted' | 'archived' | 'model'
+  kind: 'read' | 'deleted' | 'archived' | 'model' | 'permMode'
 }
 
 /**
@@ -488,6 +508,12 @@ export interface MountResponse {
   path: string | null
 }
 
+/** 用户对工具权限确认卡的回应：allow=允许一次 / always=本会话始终允许 / deny=拒绝。 */
+export interface PermissionResponse {
+  key: string
+  decision: PermDecision
+}
+
 // ── 流事件（主进程 → 渲染层 / 远程通道）──
 
 /**
@@ -553,6 +579,22 @@ export type ChatStreamEvent =
    * member：为成员选择它负责的文件夹（create_member 的 pick_folder，或成员会话里的 mount_workspace）。
    */
   | { type: 'mount_request'; key: string; question?: string; member?: string }
+  /**
+   * 工具权限确认：受控工具（写入 / 执行 / 创建 / MCP）在当前权限模式下需要批准，暂停循环等用户决定。
+   * target = 解析后的目标路径或命令预览；outsideWorkspace = 写入落点不在当前已挂载工作区内。
+   */
+  | {
+      type: 'permission_request'
+      key: string
+      toolName: string
+      args: unknown
+      target?: string
+      outsideWorkspace?: boolean
+      depth?: number
+      agent?: string
+      parent?: string
+      bg?: true
+    }
   /** 用量。input 为总提示 token（含缓存命中/写入）；cacheRead/cacheWrite 供观测缓存是否生效。 */
   | { type: 'usage'; input: number; output: number; cacheRead?: number; cacheWrite?: number }
   /** 连接中断、正在自动重连（transient；attempt/max 供 UI 显示进度）。 */
@@ -587,12 +629,14 @@ export type ChatStreamEvent =
   | {
       type: 'interaction_resolved'
       key: string
-      kind: 'ask' | 'plan' | 'mount'
+      kind: 'ask' | 'plan' | 'mount' | 'perm'
       answers?: string[] | null
       decision?: 'approve' | 'keep' | 'ignore' | null
       /** 计划卡「继续完善」时附的回复。 */
       feedback?: string
       path?: string | null
+      /** 权限确认卡的决定；null 表示被中止 / 取消。 */
+      permDecision?: PermDecision | null
     }
   /**
    * 角色名片 / 定时任务确认名片已决议（桌面或手机端）。不属于任何回合（名片在回合结束后仍可操作），

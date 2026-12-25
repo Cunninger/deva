@@ -19,6 +19,7 @@ export function memberWaitLabel(p: LivePrompt): string {
   const name = p.member?.name ?? ''
   if (p.view.kind === 'ask') return t('mWaitAsk', { name })
   if (p.view.kind === 'plan') return t('mWaitPlan', { name })
+  if (p.view.kind === 'perm') return t('mWaitPerm', { name })
   return t(p.member?.isNew ? 'mWaitPick' : 'mWaitMount', { name })
 }
 
@@ -39,6 +40,10 @@ function memberReceipt(p: LivePrompt): { text: string; ok: boolean } | null {
     return v.state === 'mounted'
       ? { text: t('mDonePick', { name }), ok: true }
       : { text: t(p.member?.isNew ? 'mDoneNoLimit' : 'mDoneNoMount', { name }), ok: false }
+  if (v.kind === 'perm' && v.state !== 'open' && v.state !== 'cancelled') {
+    const ok = v.state === 'allow' || v.state === 'always'
+    return { text: t(ok ? 'mDonePermOk' : 'mDonePermDeny', { name }), ok }
+  }
   return null
 }
 

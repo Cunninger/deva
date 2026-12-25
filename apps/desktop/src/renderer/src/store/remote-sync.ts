@@ -12,6 +12,7 @@ export interface RemoteSyncHandlers {
   /** 已删除或归档。 */
   onGone(sessionId: string): void
   onModel(sessionId: string): void
+  onPermMode?(sessionId: string): void
 }
 
 export function useRemoteSync(
@@ -38,6 +39,7 @@ export function useRemoteSync(
       window.deva.chat.onRemoteChange((c: ChatRemoteChange) => {
         if (c.kind === 'read') h.current.onRead(c.sessionId)
         else if (c.kind === 'model') h.current.onModel(c.sessionId)
+        else if (c.kind === 'permMode') h.current.onPermMode?.(c.sessionId)
         else h.current.onGone(c.sessionId)
       }),
     []

@@ -50,6 +50,11 @@ import {
   modelOverrides
 } from './model-resolve'
 import { sealedDecision } from './sealed'
+import {
+  evaluateToolPermission,
+  rememberSessionPermission,
+  requestPermission
+} from './permissions'
 import { HANDOFF_TOOL, stubLongInforms } from './handoff'
 import { dispatchMcpTool } from './mcp'
 import {
@@ -1161,7 +1166,7 @@ function buildLoopTools(
       if (decision === 'approve')
         return {
           content:
-            '用户已批准计划。现在请按已批准的计划开始执行（写入/执行无需再征求授权）；计划含多个步骤时，先用 todo_write 列出待办清单再逐项推进。',
+            '用户已批准计划。现在请按已批准的计划开始执行；计划含多个步骤时，先用 todo_write 列出待办清单再逐项推进。',
           isError: false
         }
       // 卡上直接写了回复 → 随结果回灌，循环不停、模型当轮回应（改计划重提 / 先答疑）；
@@ -1259,22 +1264,63 @@ async function runGatedTool(
   readRuns: Map<string, Promise<ToolResult>>,
   resultParts: ContentPart[]
 ): Promise<void> {
-  const { turnId, sessionId, ctx, depth, interactive, parentToolId } = run.args
+  const { turnId, sessionId, ctx, controller, depth, interactive, parentToolId } = run.args
   const args = run.args
   const { evMeta, isSub, offeredTools } = run
-  // 权限闸门（纯同步策略，零弹框）：所有工具一律放行，文件读写与命令执行不设任何限制（2026-10-09 起）。
-  // 密封轮（定时任务）另经 sealedDecision（排除交互/创建类工具）。
+  // 权限闸门：无人值守回合走纯策略 sealedDecision（零弹窗）；交互式回合走分级权限判定与授权等待。
   let allowed = true
+  let userDenied = false
   let denyContent = '该操作被安全策略拒绝。'
   if (!interactive) {
     // 密封无头执行（定时任务）：绝不弹窗、绝不挂起——改走纯策略 sealedDecision。
     const verdict = sealedDecision(tc.name)
     allowed = verdict.allowed
     if (!allowed) denyContent = verdict.denyContent
+  } else {
+    const gate = evaluateToolPermission({
+      sessionId,
+      toolName: tc.name,
+      args: tc.args,
+      ctx,
+      offeredTools
+    })
+    if (gate.decision === 'ask') {
+      const abortSignal = ctx.signal ?? controller.signal
+      const verdict = await requestPermission({
+        turnId,
+        sessionId,
+        toolName: tc.name,
+        args: tc.args,
+        target: gate.target,
+        outsideWorkspace: gate.outsideWorkspace,
+        summary: gate.summary,
+        signal: abortSignal,
+        evMeta
+      })
+      if (verdict === 'cancel') {
+        if (abortSignal.aborted) return
+        allowed = false
+        userDenied = true
+        denyContent = '本次操作授权已取消，此工具未执行。'
+      } else if (verdict === 'deny') {
+        allowed = false
+        userDenied = true
+        denyContent =
+          '用户拒绝了本次操作授权，此工具未执行。请尊重用户的决定，调整方案或向用户说明情况，切勿原样重复发起同一调用。'
+      } else if (verdict === 'always') {
+        rememberSessionPermission(sessionId, tc.name, tc.args, gate.inWorkspace)
+      }
+    }
   }
 
   if (!allowed) {
-    const label = '已拒绝（安全策略）'
+    const label = userDenied
+      ? isEn()
+        ? 'Denied'
+        : '已拒绝'
+      : isEn()
+        ? 'Denied (policy)'
+        : '已拒绝（安全策略）'
     args.onToolSummary?.(tc.id, label)
     emit(turnId, sessionId, {
       type: 'tool_result',

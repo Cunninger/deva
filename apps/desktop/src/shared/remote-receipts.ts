@@ -63,6 +63,28 @@ export function agentReceipt(name: string, accepted: boolean): WebReceipt {
     : { k: 'receipt', tone: 'off', text: `已拒绝角色「${n}」` }
 }
 
+export function permReceipt(
+  summary: string,
+  state: 'allow' | 'always' | 'deny' | 'cancelled',
+  detail?: string
+): WebReceipt {
+  const target = summary.trim()
+  const lead =
+    state === 'allow'
+      ? '已允许操作'
+      : state === 'always'
+        ? '本会话已始终允许'
+        : state === 'deny'
+          ? '已拒绝操作'
+          : '授权请求已结束'
+  return {
+    k: 'receipt',
+    tone: state === 'allow' || state === 'always' ? 'ok' : 'off',
+    text: target ? `${lead}：${target}` : lead,
+    ...(detail?.trim() ? { detail: detail.trim() } : {})
+  }
+}
+
 /** 已处理的交互卡 → 回执（还没处理的返回 null）。 */
 export function promptReceipt(view: PromptView): WebReceipt | null {
   if (view.state === 'open') return null
@@ -77,5 +99,7 @@ export function promptReceipt(view: PromptView): WebReceipt | null {
       return autotaskReceipt(view.title, view.state === 'created')
     case 'agent':
       return agentReceipt(view.name, view.state === 'accepted')
+    case 'perm':
+      return permReceipt(view.summary || view.toolName, view.state, view.detail)
   }
 }

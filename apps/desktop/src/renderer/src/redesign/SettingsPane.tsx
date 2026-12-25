@@ -33,6 +33,8 @@ import { readChatFontSize, saveChatFontSize, type ChatFontSize } from '../theme/
 import { ModelSettings } from '../features/settings/ModelSettings'
 import { SearchSettings } from './SearchSettings'
 import { clipName, IS_MAC, AvatarStack, Segmented, Toggle } from './shell-common'
+import { setDefaultPermMode, useDefaultPermMode } from '../store/perm-default'
+import type { PermMode } from '../../../shared/chat-protocol'
 
 /* ============================ 系统设置（Part H） ============================ */
 type SettingsSection = 'general' | 'models' | 'extensions' | 'about'
@@ -92,6 +94,7 @@ export function Settings({ initial, onClose }: { initial?: SettingsInit; onClose
 function GeneralPane(): React.JSX.Element {
   const { t, locale, setLocale } = useI18n()
   const { mode, setMode } = useTheme()
+  const defaultPerm = useDefaultPermMode()
   // 关窗驻留托盘：仅 Windows 呈现（macOS/Linux 关窗语义不同，主进程亦仅 win32 默认驻留）。
   const isWin = window.deva?.platform === 'win32'
   const [closeToTray, setCloseToTray] = useState<boolean>(() => {
@@ -149,6 +152,18 @@ function GeneralPane(): React.JSX.Element {
               { v: 'md', label: t('settings.chatFontMd') },
               { v: 'lg', label: t('settings.chatFontLg') },
               { v: 'xl', label: t('settings.chatFontXl') }
+            ]}
+          />
+        </div>
+        <div className="cf-set__row">
+          <div className="cf-set__label">{t('settings.defaultPermMode')}</div>
+          <Segmented
+            value={defaultPerm}
+            onChange={(v) => setDefaultPermMode(v as PermMode)}
+            options={[
+              { v: 'ask', label: t('chat.perm.modes.ask') },
+              { v: 'acceptEdits', label: t('chat.perm.modes.acceptEdits') },
+              { v: 'auto', label: t('chat.perm.modes.auto') }
             ]}
           />
         </div>

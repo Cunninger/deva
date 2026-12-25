@@ -49,6 +49,7 @@ import {
   pendingAsk,
   pendingPlan,
   pendingMount,
+  pendingPerm,
   busySessions,
   busySince,
   shuttingDown,
@@ -392,8 +393,8 @@ export function noteMemberDirectTask(sub: StoredSession, text: string): void {
   publishSessionsChanged()
 }
 
-/** 成员会话里用户亲自改了模型 / 思考等级：记到主对话名单上，此后派任务不再覆盖。 */
-export function markMemberSetting(sub: StoredSession, field: 'modelSet' | 'effortSet'): void {
+/** 成员会话里用户亲自改了模型 / 思考等级 / 权限模式：记到主对话名单上，此后不再按主对话覆盖。 */
+export function markMemberSetting(sub: StoredSession, field: 'modelSet' | 'effortSet' | 'permSet'): void {
   const main = sub.parentId ? getSession(sub.parentId) : undefined
   const ref = main?.members?.find((m) => m.sessionId === sub.id)
   if (!main || !ref || ref[field]) return
@@ -619,7 +620,9 @@ function memberStatus(main: StoredSession, rawName: string): MemberToolResult {
         ? '在等用户批准计划'
         : [...pendingMount.values()].some((p) => p.sessionId === id)
           ? '在等用户选择文件夹'
-          : browserHasHandoff(id)
+          : [...pendingPerm.values()].some((p) => p.sessionId === id)
+            ? '在等用户批准操作'
+            : browserHasHandoff(id)
             ? '在等用户在网页上操作（如登录）'
             : ''
   const mainRoot = main.focusRoot ?? null

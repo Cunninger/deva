@@ -1,4 +1,4 @@
-import type { AskQuestion } from './chat-protocol'
+import type { AskQuestion, PermDecision } from './chat-protocol'
 
 /**
  * 远程通道的出站视图（hub 产出，各平台适配器渲染）与卡片动作。
@@ -9,6 +9,7 @@ export type ActionValue =
   | { k: 'ask'; key: string }
   | { k: 'plan'; key: string; d: 'approve' | 'keep' | 'ignore' }
   | { k: 'mount'; key: string }
+  | { k: 'perm'; key: string; d: PermDecision }
   | { k: 'use'; sid: string }
   /** /new 角色卡上选中某个角色（pid = 角色 id）。 */
   | { k: 'new'; pid: string }
@@ -69,6 +70,22 @@ export type PromptView =
       root?: string
       /** 为成员选文件夹：成员名（主角色建成员时的 pick_folder，或成员做到一半来要）。 */
       member?: string
+    }
+  | {
+      kind: 'perm'
+      key: string
+      sessionId: string
+      sessionTitle: string
+      toolName: string
+      /** 一行简明操作摘要（如工具标签与目标路径 / 命令简述）。 */
+      summary: string
+      /** 可选详情（如命令全文或完整路径）。 */
+      detail?: string
+      /** 写入落点不在当前已挂载工作区内。 */
+      outsideWorkspace?: boolean
+      /** 来自某子智能体时的名称标签。 */
+      agent?: string
+      state: 'open' | PermDecision | 'cancelled'
     }
   /** 定时任务确认名片（key = create_task 的工具调用 id）。 */
   | {

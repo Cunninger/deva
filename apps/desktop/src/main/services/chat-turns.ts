@@ -1,13 +1,14 @@
 /**
  * 回合编排：发起一轮（用户发送 / 定时任务 / 通知唤醒）、轮前与轮中压缩、进行中插话、中止与收尾落盘。
  */
-import type {
-  ChatInsertRequest,
-  ChatInsertResult,
-  ChatModelConfig,
-  ChatSendRequest,
-  InsertAttachment,
-  TakenInserts
+import {
+  isPermMode,
+  type ChatInsertRequest,
+  type ChatInsertResult,
+  type ChatModelConfig,
+  type ChatSendRequest,
+  type InsertAttachment,
+  type TakenInserts
 } from '../../shared/chat-protocol'
 import { buildInsertDelivery, cleanInsertAttachments } from './chat-inserts'
 import {
@@ -963,15 +964,17 @@ async function startTurn(
     personaId,
     focusRoot,
     modelRef,
-    effort
+    effort,
+    permMode
   } = payload
-  // 首发绑定 persona / 聚焦工作区 / 本对话模型与思考等级（ensureSession：personaId 一次性绑定，focusRoot、
-  // model 与 effort 可后续更新——model 承载「新建快照角色偏好 + 聊天中切换」，显式提供即落库，仅影响本对话）。
+  // 首发绑定 persona / 聚焦工作区 / 本对话模型、思考等级与权限模式（ensureSession：personaId 一次性绑定，
+  // focusRoot、model、effort 与 permMode 可后续更新——显式提供即落库，仅影响本对话）。
   const session = ensureSession(sessionId, {
     personaId,
     focusRoot,
     model: modelRef,
-    effort: isEffortLevel(effort) ? effort : undefined
+    effort: isEffortLevel(effort) ? effort : undefined,
+    permMode: isPermMode(permMode) ? permMode : undefined
   })
   // 发送前自愈：旧版本 / 崩溃遗留的悬空 tool_use 会让这次请求直接 400（此后每次都 400）。
   // 回合进行中不碰——那时的「悬空」是工具正在执行，不是残缺。

@@ -20,6 +20,7 @@ import type {
   ChatForkResult,
   ChatSetModelRequest,
   ChatSetEffortRequest,
+  ChatSetPermModeRequest,
   ChatSetFocusRequest,
   ChatRenameSessionRequest,
   ChatGenerateTitleReason,
@@ -43,6 +44,9 @@ import type {
   TodoList,
   TodoState,
   MountResponse,
+  PermMode,
+  PermDecision,
+  PermissionResponse,
   ResolveAutotaskResult,
   ChatStreamEvent,
   ContextUsage,
@@ -65,6 +69,7 @@ export type {
   ChatForkResult,
   ChatSetModelRequest,
   ChatSetEffortRequest,
+  ChatSetPermModeRequest,
   ChatSetFocusRequest,
   ChatRenameSessionRequest,
   ChatGenerateTitleReason,
@@ -88,6 +93,9 @@ export type {
   TodoList,
   TodoState,
   MountResponse,
+  PermMode,
+  PermDecision,
+  PermissionResponse,
   ResolveAutotaskResult,
   ChatStreamEvent,
   ContextUsage,
@@ -156,6 +164,8 @@ export interface ChatSessionMeta {
   model?: string
   /** 本对话思考等级；缺省 = 尚未定格（渲染层打开时定格为「最近使用」）。 */
   effort?: EffortLevel
+  /** 本对话显式设定的权限模式；缺省 = 跟随全局默认权限模式。 */
+  permMode?: PermMode
   /** 已归档（不在左侧对话列表里显示）；缺省 = 未归档。 */
   archived?: boolean
   /** 项目成员名单（主对话；含已移除的，见 MemberMeta.removed）。 */
@@ -186,9 +196,10 @@ export interface MemberMeta {
   task?: string
   /** 最近一次结论（截断）与结局。 */
   last?: { text: string; at: number; status: 'done' | 'failed' | 'stopped'; task?: string }
-  /** 用户在成员会话里亲自选过模型 / 思考等级（此后不再跟随主对话）。 */
+  /** 用户在成员会话里亲自选过模型 / 思考等级 / 权限模式（此后不再跟随主对话）。 */
   modelSet?: boolean
   effortSet?: boolean
+  permSet?: boolean
 }
 
 /** 名片草稿（角色 / 定时任务）：主进程与渲染层共用 shared/drafts.ts。 */
@@ -844,6 +855,9 @@ const api = {
     /** 切换本对话思考等级并立即落库（不等下一次发送）。 */
     setEffort: (req: ChatSetEffortRequest): Promise<{ ok: true }> =>
       ipcRenderer.invoke('chat:set-effort', req),
+    /** 切换本对话权限模式并立即落库（不等下一次发送）。 */
+    setPermMode: (req: ChatSetPermModeRequest): Promise<{ ok: true }> =>
+      ipcRenderer.invoke('chat:set-perm-mode', req),
     /** 挂载 / 卸载本对话的聚焦工作区并立即落库（不等下一次发送）。 */
     setFocus: (req: ChatSetFocusRequest): Promise<{ ok: true }> =>
       ipcRenderer.invoke('chat:set-focus', req),
@@ -940,6 +954,9 @@ const api = {
     /** 回应「请求挂载工作区」（path=已选目录 / null=暂不挂载） */
     respondMount: (payload: MountResponse): Promise<{ ok: boolean }> =>
       ipcRenderer.invoke('chat:mount-response', payload),
+    /** 回应工具权限确认卡（allow=允许一次 / always=本会话始终允许 / deny=拒绝） */
+    respondPermission: (payload: PermissionResponse): Promise<{ ok: boolean }> =>
+      ipcRenderer.invoke('chat:permission-response', payload),
     /** 订阅 chat:event，返回取消订阅函数 */
     onEvent: (cb: (payload: ChatEventPayload) => void): (() => void) => {
       const listener = (_e: unknown, payload: ChatEventPayload): void => cb(payload)

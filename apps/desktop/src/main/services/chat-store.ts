@@ -15,7 +15,7 @@ import { hydrateMessages, mediaReplacer } from './media-store'
 import { modelFirst } from './model-view'
 import { removeToolResults } from './tool-results'
 import type { EffortLevel, Message } from '../providers/types'
-import type { ForkedFromMeta } from '../../shared/chat-protocol'
+import { isPermMode, type ForkedFromMeta, type PermMode } from '../../shared/chat-protocol'
 import type { CheckpointRec } from './checkpoints'
 import type { MemberRef } from './members'
 import type { TodoEntry } from './todos'
@@ -95,6 +95,11 @@ export interface StoredSession {
    * 缺省 = 尚未定格——runTurn 按 'default'（不发思考参数）处理；渲染层打开对话时会把「最近使用」定格进来。
    */
   effort?: EffortLevel
+  /**
+   * 本对话显式设定的权限模式（ask / acceptEdits / auto）。
+   * 缺省 = 跟随全局默认权限模式（config.json 的 defaultPermMode，出厂默认 acceptEdits；成员会话未设时跟随主对话）。
+   */
+  permMode?: PermMode
   /**
    * 已归档：从左侧对话列表移走（经「新建对话」浮层底部的「已归档对话」查看），内容与上下文不受影响。
    * 缺省 = 未归档。在已归档的对话里开始新一轮（发消息 / 定时任务运行 / 后台任务通知）即自动取消。
@@ -240,6 +245,8 @@ export interface ChatSessionMeta {
   model?: string
   /** 本对话的思考等级。见 StoredSession.effort。 */
   effort?: EffortLevel
+  /** 本对话显式设定的权限模式。见 StoredSession.permMode。 */
+  permMode?: PermMode
   /** 已归档。见 StoredSession.archived。 */
   archived?: boolean
   /** 项目成员名单（主对话）。见 StoredSession.members。 */
@@ -302,6 +309,7 @@ function metaOf(s: StoredSession): ChatSessionMeta {
     focusRoot: s.focusRoot ?? null,
     model: s.model,
     effort: s.effort,
+    ...(isPermMode(s.permMode) ? { permMode: s.permMode } : {}),
     archived: s.archived,
     ...(s.members?.length ? { members: s.members } : {}),
     ...(s.parentId ? { parentId: s.parentId } : {}),
@@ -518,7 +526,13 @@ export function putSession(s: StoredSession): ChatSessionMeta {
  */
 export function ensureSession(
   id: string,
-  opts?: { personaId?: string; focusRoot?: string | null; model?: string; effort?: EffortLevel }
+  opts?: {
+    personaId?: string
+    focusRoot?: string | null
+    model?: string
+    effort?: EffortLevel
+    permMode?: PermMode
+  }
 ): StoredSession {
   let s = loadSessionFile(id)
   if (!s) {
@@ -532,7 +546,8 @@ export function ensureSession(
       personaId: opts?.personaId,
       focusRoot: opts?.focusRoot ?? null,
       model: opts?.model,
-      effort: opts?.effort
+      effort: opts?.effort,
+      ...(isPermMode(opts?.permMode) ? { permMode: opts.permMode } : {})
     }
     sessionCache.set(id, s)
   } else {
@@ -543,6 +558,7 @@ export function ensureSession(
     // model：可变（聊天中切换），显式提供即应用（空串=回落默认）；未提供（undefined）则不动。
     if (opts && opts.model !== undefined) s.model = opts.model
     if (opts && opts.effort !== undefined) s.effort = opts.effort
+    if (opts && isPermMode(opts.permMode)) s.permMode = opts.permMode
   }
   return s
 }

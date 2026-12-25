@@ -17,7 +17,7 @@ import type { Persona } from '../mock/extensions'
 import type {
   MemberMeta
 } from '../../../preload'
-import { type PendingCard, type SessionLiveState } from '../store/chat'
+import { useChatActions, type PendingCard, type SessionLiveState } from '../store/chat'
 import { useI18n } from '../i18n/i18n'
 import { AUTO_SHAPE, isAvatarShape, serializeAvatarSpec } from '../components/humation'
 import { BlockView, formatDuration } from '../features/chat/blocks'
@@ -222,6 +222,8 @@ export type MemberWait = {
   name: string
   persona?: Persona
   isNew?: boolean
+  /** 本会话自身的后台子智能体待决卡：无需显示「查看对话」跳转。 */
+  noLog?: boolean
 } & ({ card: PendingCard; handoff?: undefined } | { card?: undefined; handoff: BrowserHandoffWait })
 
 /** 成员在内置浏览器里等你操作（同 BrowserUiState.handoff 的一项）。 */
@@ -271,6 +273,7 @@ export function MemberAsks({
   onOpenMember: (memberSessionId: string) => void
 }): React.JSX.Element | null {
   const { t } = useI18n()
+  const { respondPermission } = useChatActions()
   // 展开的那件：undefined = 自动（最早一件卡片），null = 用户收起了，字符串 = 用户点开的那件（不在了按自动处理）。
   const [open, setOpen] = useState<string | null | undefined>(undefined)
   const [leaving, setLeaving] = useState<MemberAskLeaving[]>([])
@@ -359,7 +362,7 @@ export function MemberAsks({
     <div className="cf-masks">
       {rows.map(({ w, leave }, index) => {
         const id = memberWaitId(w)
-        const { sid, name, persona, isNew } = w
+        const { sid, name, persona, isNew, noLog } = w
         const instant = initialIds.has(id)
         const face = isNew ? (
           <span className="cf-mask__icon" aria-hidden="true">
@@ -404,9 +407,11 @@ export function MemberAsks({
             ? 'cf.member.waitAsk'
             : card.kind === 'plan'
               ? 'cf.member.waitPlan'
-              : isNew
-                ? 'cf.member.waitPick'
-                : 'cf.member.waitMount'
+              : card.kind === 'perm'
+                ? 'cf.member.waitPerm'
+                : isNew
+                  ? 'cf.member.waitPick'
+                  : 'cf.member.waitMount'
         // 只有展开着的那张接受操作；收起中 / 离开中的点了也不再提交。
         const live = isOpen
         // 选文件夹卡的说明：「不限」= 不指定文件夹（不跟随主对话，之后可在成员对话里再选），成员在它角色的默认工作区里
@@ -447,13 +452,19 @@ export function MemberAsks({
                   bare
                   hint={mountHint}
                   extra={
-                    isNew ? undefined : (
+                    isNew || noLog ? undefined : (
                       <button type="button" className="cf-mask__open" onClick={() => live && onOpenMember(sid)}>
                         <MessageSquare size={12} />
                         {t('cf.member.viewLog')}
                       </button>
                     )
                   }
+                  onPerm={(k, d) => {
+                    if (!live) return
+                    respondPermission(k, d, sid)
+                    const ok = d === 'allow' || d === 'always'
+                    done(w, index, ok ? 'cf.member.donePermOk' : 'cf.member.donePermDeny', ok)
+                  }}
                   onAsk={(k, a) => {
                     if (!live) return
                     onAsk(k, a, sid)

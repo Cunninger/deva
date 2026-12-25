@@ -140,6 +140,27 @@ export function PromptCard({
           <Buttons k={view.key} buttons={[{ label: '暂不挂载', value: { k: 'mount', key: view.key } }]} onAction={onAction} />
         </div>
       )
+    case 'perm':
+      return (
+        <div className="card">
+          {!bare && <From who={who} label={t('permFrom', { who: name })} />}
+          {view.agent && <div className="muted">{t('permSubagent', { agent: view.agent })}</div>}
+          {view.outsideWorkspace && <div className="bad">{t('permOutside')}</div>}
+          <div className="card__q">{view.summary || view.toolName}</div>
+          {view.detail && view.detail !== view.summary && (
+            <Fold text={`\`\`\`\n${view.detail.replace(/```/g, '`\u200b``')}\n\`\`\``} limit={900} />
+          )}
+          <Buttons
+            k={view.key}
+            buttons={[
+              { label: t('permDeny'), value: { k: 'perm', key: view.key, d: 'deny' } },
+              { label: t('permAlways'), value: { k: 'perm', key: view.key, d: 'always' } },
+              { label: t('permAllow'), value: { k: 'perm', key: view.key, d: 'allow' }, primary: true }
+            ]}
+            onAction={onAction}
+          />
+        </div>
+      )
     case 'autotask':
       return (
         <div className="card">
