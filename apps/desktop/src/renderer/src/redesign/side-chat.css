@@ -287,10 +287,6 @@
   border-color: var(--accent);
 }
 
-.cf-sidechat__box .cf-quotebar {
-  margin: 0;
-}
-
 .cf-sidechat__inputrow {
   display: flex;
   align-items: flex-end;

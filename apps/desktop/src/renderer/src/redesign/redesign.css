@@ -3617,42 +3617,6 @@ button.cf-mask__pill:hover {
   gap: 8px;
   margin-bottom: 10px;
 }
-/* 输入框里的引用条（右键「引用」，同 TG 的回复条），在待发附件之后、文字之前：左竖线 + 灰字一行（同消息里的引用 .cf-msg__quote），
-   超出省略、悬停看全文；右侧 ✕ 取消。一次一条，发送时以 `> ` 引用拼在消息开头 */
-.cf-quotebar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--border-strong);
-}
-.cf-quotebar__text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: calc(13px * var(--chat-scale, 1));
-  line-height: 1.5;
-  color: var(--fg-muted);
-}
-.cf-quotebar__x {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg-subtle);
-  cursor: pointer;
-}
-.cf-quotebar__x:hover {
-  background: var(--bg-hover);
-  color: var(--fg);
-}
 .cf-att {
   position: relative;
   flex: none;

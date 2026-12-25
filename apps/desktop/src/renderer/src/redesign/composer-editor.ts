@@ -16,6 +16,8 @@ import {
   HISTORY_MERGE_TAG,
   KEY_ARROW_DOWN_COMMAND,
   KEY_ARROW_UP_COMMAND,
+  KEY_BACKSPACE_COMMAND,
+  KEY_DELETE_COMMAND,
   KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
   KEY_TAB_COMMAND,
@@ -168,6 +170,36 @@ function $caretOffset(block: LexicalNode | null, leaves: LexicalNode[]): number 
 }
 
 /**
+ * 选区是否折叠在整篇输入的最开头（第 0 个字符 / 首个节点之前）：
+ * 兼容空段落，以及段落首个子节点为 TextNode、SlashTokenNode、MentionNode（DecoratorNode）或 LineBreakNode 的情形。
+ */
+function $isCaretAtStart(): boolean {
+  const sel = $getSelection()
+  if (!$isRangeSelection(sel) || !sel.isCollapsed()) return false
+  const root = $getRoot()
+  const { anchor } = sel
+  if (anchor.type === 'element' && anchor.key === root.getKey()) return anchor.offset === 0
+  const firstBlock = root.getFirstChild()
+  if (!firstBlock) return false
+  if (!$isElementNode(firstBlock)) {
+    return anchor.key === firstBlock.getKey() && anchor.offset === 0
+  }
+  const leaves = firstBlock.getChildren()
+  if (anchor.type === 'element') {
+    if (anchor.key !== firstBlock.getKey()) return false
+    for (let i = 0; i < anchor.offset && i < leaves.length; i++) {
+      if (leaves[i].getTextContentSize() > 0) return false
+    }
+    return true
+  }
+  for (const n of leaves) {
+    if (n.getKey() === anchor.key) return anchor.offset === 0
+    if (n.getTextContentSize() > 0) return false
+  }
+  return false
+}
+
+/**
  * 从 start 处的 @ 到光标之间是不是还在敲名字：中间没有空白，且还有更长的名字以它开头
  * （「@后端」后面可能接着敲成「@后端接口与数据库」）。是的话先只上色，不急着做成标签。
  */
@@ -305,7 +337,15 @@ const sameTrigger = (a: ComposerTrigger | null, b: ComposerTrigger | null): bool
   (!!a && !!b && a.char === b.char && a.query === b.query && a.start === b.start && a.end === b.end && a.alone === b.alone)
 
 /** 输入框交给外层处理的按键（其余按键走 Lexical 纯文本默认行为）。 */
-export type ComposerKey = 'enter' | 'up' | 'down' | 'tab' | 'escape'
+export type ComposerKey = 'enter' | 'up' | 'down' | 'tab' | 'escape' | 'backspace' | 'delete'
+
+/** 按键触发瞬间的编辑器同步快照（无需外层跨拍读 React 状态）。 */
+export interface ComposerKeyContext {
+  /** 编辑器全文是否为空串（`getTextContent() === ''`）。 */
+  empty: boolean
+  /** 选区是否折叠在整篇输入的最开头（offset 0，首个字符 / 节点之前）。 */
+  atStart: boolean
+}
 
 export interface ComposerEditorHandlers {
   /** 文本变化（含程序写入）；内容未变的更新（如仅移动光标）不触发。 */
@@ -313,7 +353,7 @@ export interface ComposerEditorHandlers {
   /** 光标处的联想触发词变了（打字、移动光标都会；见 ComposerTrigger）。 */
   onTrigger: (trigger: ComposerTrigger | null) => void
   /** 返回 true = 已处理（须自行 preventDefault），false = 交还编辑器默认行为。 */
-  onKey: (key: ComposerKey, e: KeyboardEvent) => boolean
+  onKey: (key: ComposerKey, e: KeyboardEvent, ctx: ComposerKeyContext) => boolean
   /** 粘贴：返回 true = 已接管（如粘贴文件转附件），false = 按纯文本粘贴。 */
   onPaste: (e: ClipboardEvent) => boolean
   /** 开头 `/name` 是否会生效（name 为去掉斜杠的原文，whole 为去首尾空白的整条消息）。 */
@@ -331,10 +371,16 @@ export interface ComposerEditor {
   empty: boolean
   /** 当前全文（先落定未提交的编辑，发送时用它而不是可能滞后一拍的 React 状态）。 */
   getText: () => string
+  /** 当前选区是否折叠在最开头（offset 0）。 */
+  isCaretAtStart: () => boolean
   /** 整体替换内容，光标置于末尾；focus=true 时顺带聚焦。 */
   setText: (text: string, focus?: boolean) => void
   /** 把全文 [start, end) 换成 text，光标放在换上的内容之后，并聚焦（采纳联想用，其余内容不动）。 */
   replaceRange: (start: number, end: number, text: string) => void
+  /** 聚焦输入框并恢复既有选区（若尚无选区则落到末尾）。 */
+  focus: () => void
+  /** 聚焦输入框，光标放在最开头（从引用卡片回到输入框用）。 */
+  focusStart: () => void
   /** 聚焦输入框，光标放在末尾，内容不动（引用后接着写）。 */
   focusEnd: () => void
   /** 清空撤销历史（发送后调用，免得撤销把已发出的内容找回来）。 */
@@ -366,7 +412,13 @@ export function useComposerEditor(handlers: ComposerEditorHandlers): ComposerEdi
     const key = <E extends KeyboardEvent | null>(command: LexicalCommand<E>, name: ComposerKey) =>
       editor.registerCommand(
         command,
-        (e: E) => (e === null || e.isComposing ? false : handlersRef.current.onKey(name, e)),
+        (e: E) => {
+          if (e === null || e.isComposing || editor.isComposing() || e.keyCode === 229) return false
+          return handlersRef.current.onKey(name, e, {
+            empty: $getRoot().getTextContent() === '',
+            atStart: $isCaretAtStart()
+          })
+        },
         COMMAND_PRIORITY_HIGH
       )
     // 空文档先放一个段落：根节点下没有块时，首次键入没有可落脚的位置。
@@ -418,6 +470,8 @@ export function useComposerEditor(handlers: ComposerEditorHandlers): ComposerEdi
       key(KEY_ARROW_DOWN_COMMAND, 'down'),
       key(KEY_TAB_COMMAND, 'tab'),
       key(KEY_ESCAPE_COMMAND, 'escape'),
+      key(KEY_BACKSPACE_COMMAND, 'backspace'),
+      key(KEY_DELETE_COMMAND, 'delete'),
       editor.registerCommand(
         PASTE_COMMAND,
         (e) => e instanceof ClipboardEvent && handlersRef.current.onPaste(e),
@@ -435,6 +489,8 @@ export function useComposerEditor(handlers: ComposerEditorHandlers): ComposerEdi
   const rootRef = useCallback((el: HTMLDivElement | null) => editor.setRootElement(el), [editor])
 
   const getText = useCallback(() => editor.read(() => $getRoot().getTextContent()), [editor])
+
+  const isCaretAtStart = useCallback(() => editor.read(() => $isCaretAtStart()), [editor])
 
   /**
    * 程序改内容：未聚焦时不同步 DOM 选区——Lexical 写 DOM 选区会顺带把焦点抢进输入框。
@@ -516,6 +572,20 @@ export function useComposerEditor(handlers: ComposerEditorHandlers): ComposerEdi
     [update]
   )
 
+  const focus = useCallback(
+    () =>
+      editor.focus(() => {
+        const el = editor.getRootElement()
+        if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true })
+      }),
+    [editor]
+  )
+
+  const focusStart = useCallback(
+    () => update(() => void $getRoot().selectStart(), [HISTORY_MERGE_TAG], true),
+    [update]
+  )
+
   const focusEnd = useCallback(
     () => update(() => void $getRoot().selectEnd(), [HISTORY_MERGE_TAG], true),
     [update]
@@ -531,5 +601,17 @@ export function useComposerEditor(handlers: ComposerEditorHandlers): ComposerEdi
     [update]
   )
 
-  return { rootRef, empty, getText, setText, replaceRange, focusEnd, clearHistory, refreshToken }
+  return {
+    rootRef,
+    empty,
+    getText,
+    isCaretAtStart,
+    setText,
+    replaceRange,
+    focus,
+    focusStart,
+    focusEnd,
+    clearHistory,
+    refreshToken
+  }
 }

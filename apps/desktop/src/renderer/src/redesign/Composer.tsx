@@ -26,8 +26,10 @@ import {
   triggerReplaceEnd,
   useComposerEditor,
   type ComposerKey,
+  type ComposerKeyContext,
   type ComposerTrigger
 } from './composer-editor'
+import { QuoteCard } from './QuoteCard'
 import { AttachmentList } from './attachments'
 import type { Persona } from '../mock/extensions'
 import { TodoCapsule } from '../features/chat/Todos'
@@ -339,6 +341,7 @@ export const Composer = memo(function Composer({
   const [quote, setQuote] = useState('')
   const quoteRef = useRef(quote)
   quoteRef.current = quote
+  const quoteCardRef = useRef<HTMLDivElement>(null)
   const sessionRef = useRef(sessionId)
   sessionRef.current = sessionId
   // 输入框高度：固定高、不随内容长高，内容多了框内滚动；只能靠顶边手柄拖动调整。
@@ -682,8 +685,9 @@ export const Composer = memo(function Composer({
     })
   }
 
-  const onKey = (key: ComposerKey, e: KeyboardEvent): boolean => {
+  const onKey = (key: ComposerKey, e: KeyboardEvent, ctx: ComposerKeyContext): boolean => {
     const plain = !e.shiftKey && !e.ctrlKey && !e.altKey
+    const plainNoMeta = plain && !e.metaKey
     // 「/ 指令」联想打开时这几个键先归联想；其余（含 Shift+Enter 换行）照旧落到输入框。
     if (slashOpen) {
       if (plain && (key === 'down' || key === 'up')) {
@@ -704,6 +708,20 @@ export const Composer = memo(function Composer({
       if (key === 'escape') {
         e.preventDefault()
         setSlashOff(true)
+        return true
+      }
+    }
+    // 引用卡片键盘交互（组字期间已在 composer-editor 层过滤）：
+    // 空输入按 Backspace / Delete 直接移除引用；非空且光标折叠在开头按 Backspace / ArrowUp（联想未开）选中引用卡片。
+    if (quote && plainNoMeta) {
+      if ((key === 'backspace' || key === 'delete') && ctx.empty) {
+        e.preventDefault()
+        setQuote('')
+        return true
+      }
+      if ((key === 'backspace' || (key === 'up' && !slashOpen)) && ctx.atStart) {
+        e.preventDefault()
+        quoteCardRef.current?.focus({ preventScroll: true })
         return true
       }
     }
@@ -913,26 +931,17 @@ export const Composer = memo(function Composer({
             }))}
             onRemove={removePending}
           />
-          {/* 引用条（右键「引用」，同 TG 的回复）：在附件之后、文字之前；左竖线 + 灰字一行，悬停看全文；
-              ✕ 取消引用，焦点回到输入框。 */}
+          {/* 引用卡片（右键「引用」或划词「引用」）：在附件之后、文字之前；支持点击或键盘选中后删除。 */}
           {quote && (
-            <div className="cf-quotebar">
-              <span className="cf-quotebar__text" title={quotePlain(quote, true)}>
-                {quotePlain(quote)}
-              </span>
-              <button
-                type="button"
-                className="cf-quotebar__x"
-                title={t('cf.quoteRemove')}
-                aria-label={t('cf.quoteRemove')}
-                onClick={() => {
-                  setQuote('')
-                  composer.focusEnd()
-                }}
-              >
-                <X size={13} />
-              </button>
-            </div>
+            <QuoteCard
+              ref={quoteCardRef}
+              quote={quote}
+              onRemove={() => {
+                setQuote('')
+                composer.focus()
+              }}
+              onFocusEditorStart={() => composer.focusStart()}
+            />
           )}
           {/* 输入区：Lexical 接管的 contentEditable（子节点归编辑器管，React 不渲染内容）；占位提示叠在其上。 */}
           <div className="cf-draft" style={{ height: boxH }}>

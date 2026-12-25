@@ -5,6 +5,7 @@ import { Markdown } from '../features/chat/Markdown'
 import { useI18n } from '../i18n/i18n'
 import { hasUsableModel, useModels } from '../store/models'
 import { quotePlain, withQuote } from './ConvMessage'
+import { QuoteCard } from './QuoteCard'
 import {
   ResizeHandle,
   SIDECHAT_DEFAULT,
@@ -312,6 +313,7 @@ export function SideChatPane({
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickRef = useRef(true)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const quoteCardRef = useRef<HTMLDivElement>(null)
 
   // 点击「在侧边聊天中提问」或清空后自动聚焦输入框。
   useEffect(() => {
@@ -438,20 +440,21 @@ export function SideChatPane({
       <footer className="cf-sidechat__foot">
         <div className="cf-sidechat__box">
           {thread.quote && (
-            <div className="cf-quotebar">
-              <span className="cf-quotebar__text" title={quotePlain(thread.quote, true)}>
-                {quotePlain(thread.quote)}
-              </span>
-              <button
-                type="button"
-                className="cf-quotebar__x"
-                title={t('cf.quoteRemove')}
-                aria-label={t('cf.quoteRemove')}
-                onClick={() => setQuote('')}
-              >
-                <X size={12} />
-              </button>
-            </div>
+            <QuoteCard
+              ref={quoteCardRef}
+              quote={thread.quote}
+              compact
+              onRemove={() => {
+                setQuote('')
+                inputRef.current?.focus({ preventScroll: true })
+              }}
+              onFocusEditorStart={() => {
+                const el = inputRef.current
+                if (!el) return
+                el.focus({ preventScroll: true })
+                el.setSelectionRange(0, 0)
+              }}
+            />
           )}
           <div className="cf-sidechat__inputrow">
             <textarea
@@ -466,7 +469,26 @@ export function SideChatPane({
               }
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return
+                const plain = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+                if (thread.quote && plain) {
+                  const el = e.currentTarget
+                  if ((e.key === 'Backspace' || e.key === 'Delete') && el.value === '') {
+                    e.preventDefault()
+                    setQuote('')
+                    return
+                  }
+                  if (
+                    (e.key === 'Backspace' || e.key === 'ArrowUp') &&
+                    el.selectionStart === 0 &&
+                    el.selectionEnd === 0
+                  ) {
+                    e.preventDefault()
+                    quoteCardRef.current?.focus({ preventScroll: true })
+                    return
+                  }
+                }
+                if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()
                   if (canSend) {
                     stickRef.current = true

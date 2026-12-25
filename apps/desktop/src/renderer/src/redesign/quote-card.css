@@ -1,0 +1,137 @@
+/*
+ * 输入框引用卡片（主输入框 Composer 与右侧侧边聊天 SideChatPane 共用）。
+ * 全部走 tokens.css 语义变量，自适应明/暗主题与对话字号缩放。
+ */
+
+.cf-quotecard {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 7px 8px 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-inset));
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.cf-quotecard--compact {
+  margin-bottom: 0;
+  gap: 7px;
+  padding: 6px 7px 6px 9px;
+}
+
+.cf-quotecard:hover {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-inset));
+}
+
+.cf-quotecard:focus,
+.cf-quotecard:focus-within {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-inset));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.cf-quotecard__mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(19px * var(--chat-scale, 1));
+  color: color-mix(in srgb, var(--accent) 72%, var(--fg-muted));
+  transition: color 0.14s ease;
+}
+
+.cf-quotecard--compact .cf-quotecard__mark {
+  height: 18px;
+}
+
+.cf-quotecard:focus .cf-quotecard__mark,
+.cf-quotecard:focus-within .cf-quotecard__mark {
+  color: var(--accent);
+}
+
+.cf-quotecard__text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+  font-size: calc(13px * var(--chat-scale, 1));
+  line-height: 1.46;
+  color: var(--fg-muted);
+}
+
+.cf-quotecard--compact .cf-quotecard__text {
+  font-size: 12.5px;
+  line-height: 1.44;
+}
+
+.cf-quotecard:focus .cf-quotecard__text,
+.cf-quotecard:focus-within .cf-quotecard__text {
+  color: var(--fg);
+}
+
+.cf-quotecard__x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: -0.5px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-subtle);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.12s ease,
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.cf-quotecard--compact .cf-quotecard__x {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+}
+
+.cf-quotecard:hover .cf-quotecard__x,
+.cf-quotecard:focus .cf-quotecard__x,
+.cf-quotecard:focus-within .cf-quotecard__x {
+  opacity: 1;
+}
+
+.cf-quotecard__x:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-quotecard__x:active {
+  background: var(--bg-active);
+}
+
+@media (hover: none) {
+  .cf-quotecard__x {
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-quotecard,
+  .cf-quotecard__mark,
+  .cf-quotecard__x {
+    transition: none;
+  }
+}
