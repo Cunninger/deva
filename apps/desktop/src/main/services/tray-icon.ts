@@ -5,9 +5,9 @@ import { deflateSync } from 'zlib'
  * 应用 / 托盘图标（运行期生成，无需任何二进制资产文件）。
  *
  * 遵「免装铁律」：只用内置 `zlib` 手写最小 PNG（RGBA 真彩 + alpha），
- * 画 Deva 标志（「!」作 D 的竖笔 + 半圆），与安装包图标 build/icon.ico 保持一致。
+ * 画 Zephyr 标志（「·Z」微风圆点 + Z 笔画），与安装包图标 build/icon.ico 保持一致。
  * - 应用图标：32×32 逻辑像素彩色 PNG（附 2x）；Windows / Linux 托盘也用它（Windows 自动缩放到 16px）。
- * - macOS 菜单栏：另生成只有「!D」字形的单色模板图（见 `getTrayIcon`），由系统按菜单栏深浅着色。
+ * - macOS 菜单栏：另生成只有「·Z」字形的单色模板图（见 `getTrayIcon`），由系统按菜单栏深浅着色。
  * 全程纯 JS、零第三方依赖，dev 与打包行为一致（不经 electron-vite `?asset` 资产管线，
  * 免去二进制资产的类型声明与打包路径问题）。
  */
@@ -65,7 +65,7 @@ function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
   ])
 }
 
-// ── 绘制 Deva 标志（与 build/icon.svg、scripts/gen-icon.mjs 同一几何）──────────
+// ── 绘制 Zephyr 标志（与 build/icon.svg、scripts/gen-icon.mjs 同一几何）────────
 
 type RGB = [number, number, number]
 
@@ -80,25 +80,25 @@ function inBg(x: number, y: number): boolean {
   return (x - cx) ** 2 + (y - cy) ** 2 <= BG_R * BG_R
 }
 
-/** 点是否在白色图形内：感叹号（竖线 + 圆点）充当 D 的竖笔，右侧接半圆弧。 */
+function distSqToSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax
+  const dy = by - ay
+  const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+  return (px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2
+}
+
+/** 点是否在白色图形内：Zephyr ·Z 标志（圆点 + Z 折线）。 */
 function inShape(x: number, y: number): boolean {
-  // 感叹号竖线：胶囊 (333,294)-(333,578)，半径 48
-  const cy = Math.min(Math.max(y, 294), 578)
-  if ((x - 333) ** 2 + (y - cy) ** 2 <= 48 * 48) return true
-  // 感叹号圆点
-  if ((x - 333) ** 2 + (y - 730) ** 2 <= 48 * 48) return true
-  // 弧两端的短横（平头）
-  if (x >= 441 && x <= 473 && (Math.abs(y - 294) <= 48 || Math.abs(y - 730) <= 48)) return true
-  // 右半圆环：圆心 (473,512)，中线半径 218，线宽 96
-  if (x >= 473) {
-    const d = Math.hypot(x - 473, y - 512)
-    if (d >= 170 && d <= 266) return true
-  }
+  const R2 = 48 * 48
+  if ((x - 320) ** 2 + (y - 304) ** 2 <= R2) return true
+  if (distSqToSeg(x, y, 488, 304, 704, 304) <= R2) return true
+  if (distSqToSeg(x, y, 704, 304, 320, 720) <= R2) return true
+  if (distSqToSeg(x, y, 320, 720, 704, 720) <= R2) return true
   return false
 }
 
 /**
- * 生成标志 RGBA 像素：渐变圆角底板 + 白色「!」+ 半圆（D）。
+ * 生成标志 RGBA 像素：渐变圆角底板 + 白色「·Z」。
  * 按解析几何做 ss×ss 超采样抗锯齿，小尺寸（托盘 16/32px）边缘也不发毛。
  */
 function drawLogo(size: number, ss = 8): Uint8Array {
@@ -158,19 +158,17 @@ export function getAppIcon(): NativeImage {
 
 // ── macOS 菜单栏模板图（纯字形，系统着色）─────────────────────────────────
 
-/** 字形外接框高度（1024 画布坐标 y 246–778；x 285–739），外接框中心恰为 (512, 512)。 */
-const GLYPH_H = 532
+/** 字形外接框高度（1024 画布坐标 y 256–768；x 272–752），外接框中心恰为 (512, 512)。 */
+const GLYPH_H = 512
 
 /**
  * 生成纯字形 RGBA 像素：无底板，RGB 恒为 0（黑），只写 alpha——模板图只看 alpha。
  * `size` 为画布边长（px），字形高 `glyphH`（px）并居中；ss×ss 超采样抗锯齿。
- * 横向微移使竖笔左边缘落在整像素上，1x 屏上竖笔不发虚（纵向在 18/16 下本就对齐）。
  */
 function drawGlyph(size: number, glyphH: number, ss = 8): Uint8Array {
   const px = new Uint8Array(size * size * 4)
   const k = GLYPH_H / glyphH // 每像素对应的画布单位
-  const left = size / 2 - (512 - 285) / k // 竖笔左边缘（x=285）所在像素位置
-  const dx = Math.round(left) - left
+  const dx = 0
   const n = ss * ss
   for (let py = 0; py < size; py++) {
     for (let pxl = 0; pxl < size; pxl++) {

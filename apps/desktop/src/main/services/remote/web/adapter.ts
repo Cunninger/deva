@@ -240,7 +240,7 @@ export class PhoneAdapter implements RemoteAdapter, ConnSink {
   private async hello(conn: Conn, f: Extract<WebClientFrame, { t: 'hello' }>): Promise<void> {
     if (conn.device) return
     if (f.v !== WEB_PROTOCOL_VERSION) {
-      conn.send({ t: 'err', code: 'bad_request', message: '手机网页与电脑端 Deva 的版本不匹配，请刷新页面或更新电脑上的 Deva。' })
+      conn.send({ t: 'err', code: 'bad_request', message: '手机网页与电脑端 Zephyr 的版本不匹配，请刷新页面或更新电脑上的 Zephyr。' })
       return conn.close()
     }
     const kind = f.kind === 'standalone' ? 'standalone' : 'browser'
@@ -388,7 +388,7 @@ export class PhoneAdapter implements RemoteAdapter, ConnSink {
     }
     const body = typeof f.text === 'string' ? f.text.trim() : ''
     const rt = getChatRuntime()
-    if (!rt) return reply(false, 'Deva 还没准备好，请稍后再试。')
+    if (!rt) return reply(false, 'Zephyr 还没准备好，请稍后再试。')
     const session = getSession(id)
     if (!session) return reply(false, '这个对话不存在或已被删除。')
     if (sessionWaiting(id)) return reply(false, '对话正在等你在卡片上决定，请先处理卡片。')
@@ -618,7 +618,7 @@ export class PhoneAdapter implements RemoteAdapter, ConnSink {
     if (pv.role !== 'assistant' || !pv.text) return
     const persona = m.personaId ? getPersona(m.personaId) : null
     this.notifyDevices(
-      { title: m.title || '新对话', body: `${persona?.name ?? 'Deva'}：${pv.text}`, sid, tag: sid },
+      { title: m.title || '新对话', body: `${persona?.name ?? 'Zephyr'}：${pv.text}`, sid, tag: sid },
       { skipIfDesk: !phoneTurn }
     )
   }
@@ -696,7 +696,7 @@ export class PhoneAdapter implements RemoteAdapter, ConnSink {
     if (view.state !== 'open') this.promptPushed.delete(mark)
     else if (!this.promptPushed.has(mark)) {
       this.promptPushed.add(mark)
-      const title = member ? getSession(sid)?.title || '新对话' : view.sessionTitle || 'Deva'
+      const title = member ? getSession(sid)?.title || '新对话' : view.sessionTitle || 'Zephyr'
       this.notifyDevices(
         { title, body: member ? memberWaitText(view, member) : promptText(view), sid, tag: sid },
         { only: chat.chatId, skipIfDesk: !this.fromPhone.has(sid) }
@@ -712,7 +712,7 @@ export class PhoneAdapter implements RemoteAdapter, ConnSink {
       n: { id, at: Date.now(), title: view.title, text: view.text, tone: view.tone, sessionId: view.sessionId }
     })
     this.notifyDevices(
-      { title: view.title || 'Deva', body: view.text, sid: view.sessionId, tag: view.sessionId ?? id },
+      { title: view.title || 'Zephyr', body: view.text, sid: view.sessionId, tag: view.sessionId ?? id },
       { only: chat.chatId }
     )
     return id

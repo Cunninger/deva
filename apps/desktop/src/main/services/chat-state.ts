@@ -206,7 +206,7 @@ export function genId(prefix: string): string {
 
 /** 对话所属角色的显示名（未绑定或角色已不存在 = 默认角色）。 */
 export function personaName(s: StoredSession | undefined): string {
-  return getPersona(resolvePersonaId(s?.personaId))?.name ?? 'Deva'
+  return getPersona(resolvePersonaId(s?.personaId))?.name ?? 'Zephyr'
 }
 
 let windowGetter: () => BrowserWindow | null = () => null
@@ -251,7 +251,7 @@ export function notifyTitle(sessionId: string): string {
     if (ref) return ref.name
   }
   const p = s?.personaId ? getPersona(resolvePersonaId(s.personaId)) : null
-  return p?.name || s?.title || 'Deva'
+  return p?.name || s?.title || 'Zephyr'
 }
 
 /**

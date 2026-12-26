@@ -104,7 +104,7 @@ function addPhoneBot(): BotConfig {
   const bot: BotConfig = {
     id: `bot_${Date.now().toString(36)}_${randomInt(0, 36 ** 4).toString(36)}`,
     platform: 'web',
-    name: isEn() ? 'Deva Mobile' : 'Deva 手机版',
+    name: isEn() ? 'Zephyr Mobile' : 'Zephyr 手机版',
     enabled: true,
     createdAt: Date.now(),
     replyMode: 'final',
@@ -403,7 +403,7 @@ export function registerPhoneIpc(getWindow: () => BrowserWindow | null): void {
   /** 带一次性配对票据的网页地址（二维码与「复制链接」共用）：按所选方式给中转页面或局域网地址。 */
   const pairLink = async (kind: 'pair' | 'link', viaArg: unknown): Promise<PhoneLinkResult> => {
     const bot = phoneBot()
-    if (!bot || !bot.enabled || !channel) return { ok: false, error: '请先启用 Deva 手机版。' }
+    if (!bot || !bot.enabled || !channel) return { ok: false, error: '请先启用 Zephyr 手机版。' }
     const via: PhoneVia = viaArg === 'lan' ? 'lan' : 'relay'
     const s = settingsOf(bot)
     let base: string | null

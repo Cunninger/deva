@@ -31,28 +31,30 @@ function inBg(x, y, r = BG_R) {
   return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
 }
 
+function distSqToSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax
+  const dy = by - ay
+  const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+  return (px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2
+}
+
 function inShape(x, y) {
-  // 感叹号竖线：胶囊 (333,294)-(333,578) 半径 48
-  const cy = Math.min(Math.max(y, 294), 578)
-  if ((x - 333) ** 2 + (y - cy) ** 2 <= 48 * 48) return true
-  // 感叹号圆点
-  if ((x - 333) ** 2 + (y - 730) ** 2 <= 48 * 48) return true
-  // 弧两端的短横（平头）
-  if (x >= 441 && x <= 473 && (Math.abs(y - 294) <= 48 || Math.abs(y - 730) <= 48)) return true
-  // 右半圆环：圆心 (473,512)，中线半径 218，线宽 96
-  if (x >= 473) {
-    const d = Math.hypot(x - 473, y - 512)
-    if (d >= 170 && d <= 266) return true
-  }
+  // Zephyr ·Z 标志：圆点 (320,304) + Z 折线 (488,304)-(704,304)-(320,720)-(704,720)，线宽 96（半径 48）
+  const R2 = 48 * 48
+  if ((x - 320) ** 2 + (y - 304) ** 2 <= R2) return true
+  if (distSqToSeg(x, y, 488, 304, 704, 304) <= R2) return true
+  if (distSqToSeg(x, y, 704, 304, 320, 720) <= R2) return true
+  if (distSqToSeg(x, y, 320, 720, 704, 720) <= R2) return true
   return false
 }
 
 // ── 光栅化 ─────────────────────────────────────────────────────────────────
 /**
  * pad：四周透明边距（1024 画布坐标），标志整体以画布中心等比缩小；r：缩小后的底板圆角。
- * 默认满幅（pad 0、圆角 224）。
+ * fullBleed：为 true 时输出满幅方形渐变底（供 iOS apple-touch-icon / Android maskable 图标），仅前景按 pad 缩放。
+ * 默认满幅圆角（pad 0、圆角 224）。
  */
-function render(size, ss = 4, { pad = 0, r = BG_R } = {}) {
+function render(size, ss = 4, { pad = 0, r = BG_R, fullBleed = false } = {}) {
   const px = new Uint8Array(size * size * 4)
   const k = 1024 / size
   const n = ss * ss
@@ -67,7 +69,7 @@ function render(size, ss = 4, { pad = 0, r = BG_R } = {}) {
         for (let sx = 0; sx < ss; sx++) {
           const x = toLogo(pxl + (sx + 0.5) / ss)
           const y = toLogo(py + (sy + 0.5) / ss)
-          if (inBg(x, y, logoR)) {
+          if (fullBleed || inBg(x, y, logoR)) {
             bgCov++
             if (inShape(x, y)) inkCov++
           }
@@ -75,7 +77,9 @@ function render(size, ss = 4, { pad = 0, r = BG_R } = {}) {
       }
       if (!bgCov) continue
       // 对角线渐变，按底板而非画布铺开（满幅时两者相同）
-      const t = pad ? Math.min(Math.max((toLogo(pxl + 0.5) + toLogo(py + 0.5)) / 2048, 0), 1) : (pxl + py + 1) / (2 * size)
+      const t = pad && !fullBleed
+        ? Math.min(Math.max((toLogo(pxl + 0.5) + toLogo(py + 0.5)) / 2048, 0), 1)
+        : (pxl + py + 1) / (2 * size)
       const a = inkCov / bgCov
       const i = (py * size + pxl) * 4
       for (let c = 0; c < 3; c++) {
@@ -143,6 +147,9 @@ function ico(frames) {
 }
 
 // ── 输出 ───────────────────────────────────────────────────────────────────
+const ICONS_DIR = join(OUT, 'icons')
+const MOBILE_PUBLIC = join(OUT, '..', 'src', 'mobile', 'public')
+
 writeFileSync(join(OUT, 'icon.png'), png(1024, render(1024)))
 const frames = [16, 24, 32, 48, 64, 128, 256].map((size) => ({
   size,
@@ -150,4 +157,12 @@ const frames = [16, 24, 32, 48, 64, 128, 256].map((size) => ({
 }))
 writeFileSync(join(OUT, 'icon.ico'), ico(frames))
 writeFileSync(join(OUT, 'icon-mac.png'), png(1024, render(1024, 4, MAC_GRID)))
-console.log('generated build/icon.png (1024), build/icon.ico (16-256) and build/icon-mac.png (1024, macOS grid)')
+
+for (const size of [16, 24, 32, 48, 64, 128, 256, 512, 1024]) {
+  writeFileSync(join(ICONS_DIR, `${size}x${size}.png`), png(size, render(size, size <= 64 ? 8 : 4)))
+}
+writeFileSync(join(MOBILE_PUBLIC, 'apple-touch-icon.png'), png(180, render(180, 6, { pad: 36, fullBleed: true })))
+writeFileSync(join(MOBILE_PUBLIC, 'icon-192.png'), png(192, render(192, 6)))
+writeFileSync(join(MOBILE_PUBLIC, 'icon-512.png'), png(512, render(512, 4)))
+writeFileSync(join(MOBILE_PUBLIC, 'icon-maskable-512.png'), png(512, render(512, 4, { pad: 96, fullBleed: true })))
+console.log('generated desktop icons (png/ico/mac/linux) and mobile PWA icons for Zephyr')

@@ -14,11 +14,17 @@ import { writeFileAtomic } from './atomic-write'
 
 let home = ''
 
-/** Deva 配置根目录：DEVA_HOME 覆盖，否则 ~/.deva。首次调用即确保目录存在。 */
+/** 配置根目录：ZEPHYR_HOME / DEVA_HOME 覆盖，否则优先复用既有 ~/.deva，新环境使用 ~/.zephyr。首次调用即确保目录存在。 */
 export function getDevaHome(): string {
   if (home) return home
-  const override = process.env.DEVA_HOME?.trim()
-  home = override && override.length > 0 ? override : join(app.getPath('home'), '.deva')
+  const override = process.env.ZEPHYR_HOME?.trim() || process.env.DEVA_HOME?.trim()
+  if (override) {
+    home = override
+  } else {
+    const zephyrDir = join(app.getPath('home'), '.zephyr')
+    const legacyDir = join(app.getPath('home'), '.deva')
+    home = existsSync(zephyrDir) ? zephyrDir : existsSync(legacyDir) ? legacyDir : zephyrDir
+  }
   try {
     if (!existsSync(home)) mkdirSync(home, { recursive: true })
   } catch {

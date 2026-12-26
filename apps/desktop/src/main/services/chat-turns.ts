@@ -508,7 +508,7 @@ export async function runTurn(
     // 角色的经验由主对话里的角色来记）、项目记忆可写；定时任务等无人值守的回合全只读。
     const memoryAccess: MemoryAccess = {
       global: isMember || unattended ? 'ro' : 'rw',
-      role: { personaId: rolePersonaId, name: persona?.name ?? 'Deva', mode: isMember || unattended ? 'ro' : 'rw' },
+      role: { personaId: rolePersonaId, name: persona?.name ?? 'Zephyr', mode: isMember || unattended ? 'ro' : 'rw' },
       project: unattended ? 'ro' : 'rw'
     }
     ctx.memoryAccess = memoryAccess
@@ -640,7 +640,7 @@ export async function runTurn(
             handoffOwner
               ? { owner: handoffOwner }
               : taskAsk
-                ? { owner: askOwner ? personaName(askOwner) : 'Deva', asked: true }
+                ? { owner: askOwner ? personaName(askOwner) : 'Zephyr', asked: true }
                 : undefined
           )
         : systemPrompt(

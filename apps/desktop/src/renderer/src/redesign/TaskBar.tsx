@@ -255,7 +255,7 @@ export function TaskLogHead({
   const when = useShortTime()
   const { task } = view
   const desc = useSchedulePreview(task.schedule)
-  const ownerName = view.owner?.name ?? 'Deva'
+  const ownerName = view.owner?.name ?? 'Zephyr'
   const paused = task.status === 'paused' || task.status === 'error'
   const next =
     streaming || paused
@@ -353,7 +353,7 @@ export function MemberLogHead({
 }): React.JSX.Element {
   const { t } = useI18n()
   const { meta, persona } = view.entry
-  const ownerName = view.owner?.name ?? 'Deva'
+  const ownerName = view.owner?.name ?? 'Zephyr'
   return (
     <>
       <button

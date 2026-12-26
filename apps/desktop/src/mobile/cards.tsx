@@ -109,7 +109,7 @@ export function PromptCard({
   bare?: boolean
   member?: WebPromptMember
 }): React.JSX.Element {
-  const name = who?.name ?? 'Deva'
+  const name = who?.name ?? 'Zephyr'
   switch (view.kind) {
     case 'ask':
       return <AskCard view={view} onAction={onAction} who={who} bare={bare} />
@@ -297,7 +297,7 @@ function AskCard({ view, onAction, who, bare }: { view: AskView; onAction: Act; 
 
   return (
     <div className="card">
-      {!bare && <From who={who} label={t('askFrom', { who: who?.name ?? 'Deva' })} />}
+      {!bare && <From who={who} label={t('askFrom', { who: who?.name ?? 'Zephyr' })} />}
       {view.questions.map((q, n) => {
         const labels = [...new Set(q.options.map((o) => o.label))]
         const freeOnly = labels.length === 0

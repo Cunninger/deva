@@ -126,7 +126,7 @@ function accept(ws: WebSocket, req: IncomingMessage, sink: RawSink): void {
   ws.on('error', () => undefined)
 }
 
-const NOT_BUILT = 'Deva 手机网页尚未构建（out/mobile 缺失）。'
+const NOT_BUILT = 'Zephyr 手机网页尚未构建（out/mobile 缺失）。'
 
 function serveStatic(root: string, req: IncomingMessage, res: ServerResponse): void {
   if (req.method !== 'GET' && req.method !== 'HEAD') {

@@ -1,12 +1,12 @@
 {
   "name": "@deva/desktop",
   "version": "0.1.16",
-  "description": "Deva 桌面应用",
+  "description": "Zephyr 桌面应用",
   "main": "./out/main/index.js",
   "author": "Cunninger",
   "homepage": "https://github.com/Cunninger/deva",
   "license": "MIT",
-  "desktopName": "deva.desktop",
+  "desktopName": "zephyr.desktop",
   "scripts": {
     "dev": "npm run build:mobile && electron-vite dev",
     "build": "electron-vite build && npm run build:mobile",

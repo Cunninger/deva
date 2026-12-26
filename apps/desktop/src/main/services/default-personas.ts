@@ -47,7 +47,8 @@ export const DEFAULT_PERSONAS: DefaultPersona[] = [DEVA, XIAOMAJIANG]
  */
 export const LEGACY_PROMPT_HASHES: Record<string, string[]> = {
   general: [
-    'd4e72f06a416499e6c8e03ad4e79fe012dd3227b086fdcf313d5f99f0574299c' // v0.1.2–v0.1.9
+    'd4e72f06a416499e6c8e03ad4e79fe012dd3227b086fdcf313d5f99f0574299c', // v0.1.2–v0.1.9
+    'abc42342816e1ebaaa16b0e93d27d6d77005c7f4512cae4788013ddf26717577' // Deva 改名前默认提示词
   ],
   xiaomajiang: [
     '9be2c7d15d58f4022550377011a816cc02faee574c2a6519244cac4589fc8e85', // v0.1.2–v0.1.4

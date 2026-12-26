@@ -439,6 +439,17 @@ export function ensureSeededPersonas(): void {
   for (const def of DEFAULT_PERSONAS) {
     const target = promptHash(def.prompt)
     if (seeded[def.id] === true) {
+      // 品牌升级：默认角色仍为旧默认名「Deva」时自动迁移为新默认名（用户已改名则保留）。
+      if (def.id === DEFAULT_PERSONA_ID) {
+        const cur = getPersona(def.id)
+        if (cur && cur.name === 'Deva' && def.name !== 'Deva') {
+          try {
+            writeFileAtomic(personaFile(def.id), composePersonaMd({ ...cur, name: def.name }))
+          } catch {
+            /* 写失败：下次启动再试 */
+          }
+        }
+      }
       // 已种过（或被用户删除）→ 绝不复活；只在默认提示词有新版时尝试跟随。
       if (seededPrompt[def.id] === target) continue
       if (refreshDefaultPrompt(def, seededPrompt[def.id], target)) {

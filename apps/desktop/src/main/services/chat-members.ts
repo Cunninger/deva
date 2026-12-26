@@ -646,7 +646,7 @@ function memberStatus(main: StoredSession, rawName: string): MemberToolResult {
       if (open.length) {
         const titles = open.map((o) => o.task ?? m.task ?? '').filter(Boolean)
         lines.push(
-          `上次派的任务${titles.length ? `「${titles.join('」「')}」` : ''}还没做完（被停止、出错或因 Deva 重启中断）。要现在接着做就用 member_send 再派一次。`
+          `上次派的任务${titles.length ? `「${titles.join('」「')}」` : ''}还没做完（被停止、出错或因 Zephyr 重启中断）。要现在接着做就用 member_send 再派一次。`
         )
       }
     }

@@ -7,7 +7,7 @@ import { isIOS, isStandalone } from './push'
 import { t } from './strings'
 import { prefGet, prefSet, type DeskCred } from './vault'
 
-/** Deva 标志（apps/desktop/build/icon.svg）。 */
+/** Zephyr 标志（apps/desktop/build/icon.svg）。 */
 export function Logo({ size = 72 }: { size?: number }): React.JSX.Element {
   return (
     <svg className="logo" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden>
@@ -18,11 +18,15 @@ export function Logo({ size = 72 }: { size?: number }): React.JSX.Element {
         </linearGradient>
       </defs>
       <rect width="1024" height="1024" rx="224" fill="url(#deva-logo-bg)" />
-      <g fill="#fff" transform="translate(-27 -26)">
-        <rect x="312" y="272" width="96" height="380" rx="48" />
-        <circle cx="360" cy="756" r="48" />
-        <path d="M468 320 H500 A218 218 0 0 1 500 756 H468" fill="none" stroke="#fff" strokeWidth="96" strokeLinejoin="round" />
-      </g>
+      <circle cx="320" cy="304" r="48" fill="#fff" />
+      <path
+        d="M488 304 H704 L320 720 H704"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="96"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }

@@ -59,9 +59,9 @@ self.addEventListener('push', (e) => {
   try {
     msg = e.data ? e.data.json() : {}
   } catch {
-    msg = { title: 'Deva', body: e.data ? e.data.text() : '' }
+    msg = { title: 'Zephyr', body: e.data ? e.data.text() : '' }
   }
-  const title = msg.title || 'Deva'
+  const title = msg.title || 'Zephyr'
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       // 页面正在前台：不重复提醒（电脑端一般也不会推，这里兜底）。iOS 要求每条推送都显示通知，所以只在确有前台页面时跳过。

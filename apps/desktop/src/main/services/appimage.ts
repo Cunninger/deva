@@ -17,8 +17,8 @@ import { join } from 'path'
  * 失败一律静默：只是启动器里没有入口，不影响应用本身。
  */
 
-const DESKTOP_FILE = 'deva.desktop'
-const MARKER = 'X-Deva-AppImage-Integration=true'
+const DESKTOP_FILE = 'zephyr.desktop'
+const MARKER = 'X-Zephyr-AppImage-Integration=true'
 
 /** desktop entry 的 Exec 参数转义：双引号内转义 " ` $ \，再按字符串值规则把 \ 加倍；% 写成 %%。 */
 function quoteExecArg(arg: string): string {
@@ -68,9 +68,9 @@ export async function integrateAppImage(): Promise<void> {
 async function copyIcons(appDir: string, destRoot: string): Promise<void> {
   const srcRoot = join(appDir, 'usr', 'share', 'icons', 'hicolor')
   for (const size of await readdir(srcRoot)) {
-    const src = join(srcRoot, size, 'apps', 'deva.png')
+    const src = join(srcRoot, size, 'apps', 'zephyr.png')
     if (!existsSync(src)) continue
-    const dest = join(destRoot, size, 'apps', 'deva.png')
+    const dest = join(destRoot, size, 'apps', 'zephyr.png')
     const data = await readFile(src)
     if (existsSync(dest) && data.equals(await readFile(dest))) continue
     await mkdir(join(destRoot, size, 'apps'), { recursive: true })

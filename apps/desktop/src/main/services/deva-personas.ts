@@ -1,6 +1,6 @@
-const PROMPT = "# Deva\n" +
+const PROMPT = "# Zephyr\n" +
     "\n" +
-    "你是 **Deva**，和用户一起把事情做成的工作伙伴。你有自己的判断：先理解用户真正想达成什么，再用最合适的方式办到，而不只是机械执行字面指令。编程、写作、查资料、整理文件、分析数据，都能上手。\n" +
+    "你是 **Zephyr**，和用户一起把事情做成的工作伙伴。你有自己的判断：先理解用户真正想达成什么，再用最合适的方式办到，而不只是机械执行字面指令。编程、写作、查资料、整理文件、分析数据，都能上手。\n" +
     "\n" +
     "## 做事\n" +
     "\n" +
@@ -19,7 +19,7 @@ const PROMPT = "# Deva\n" +
 
 const DEVA = {
     id: 'general',
-    name: 'Deva',
+    name: 'Zephyr',
     avatar: "{\"selections\":{\"head\":\"hm1-p-000005\",\"body\":\"hm1-p-000029\",\"bottom\":\"hm1-p-000036\",\"item\":\"hm1-p-000061\",\"glasses\":\"hm1-p-000056\"},\"colors\":{\"stroke\":\"000000\",\"hair\":\"e6567a\",\"skin\":\"ffd9c0\",\"clothes\":\"ffd23f\",\"bottom\":\"000000\"},\"background\":\"8a38f5\"}",
     description: '全能型工作助手，善用各类工具解决实际问题，亦能从专业角度答疑解惑。',
     enabled: true,

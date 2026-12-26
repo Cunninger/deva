@@ -1,7 +1,7 @@
 {
-  "name": "Deva",
-  "short_name": "Deva",
-  "description": "在手机上使用电脑上的 Deva",
+  "name": "Zephyr",
+  "short_name": "Zephyr",
+  "description": "在手机上使用电脑上的 Zephyr",
   "display": "standalone",
   "scope": "./",
   "background_color": "#6540E9",

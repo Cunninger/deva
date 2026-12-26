@@ -762,7 +762,7 @@ export function Conversation({
     .filter((c) => c.kind === 'perm' && c.bg)
     .map((card) => ({
       sid: currentSessionId,
-      name: (card.kind === 'perm' && card.agent) || owner?.name || 'Deva',
+      name: (card.kind === 'perm' && card.agent) || owner?.name || 'Zephyr',
       persona: owner,
       card,
       noLog: true
@@ -905,10 +905,10 @@ export function Conversation({
                 {isTail && !statusInMsg && statusLine}
                 {/* 等主角色汇总的成员进度（不进对话记录，全部交差时消失）。 */}
                 {isTail && !memberView && (
-                  <MemberProgressNotice ownerName={owner?.name ?? 'Deva'} faceOf={memberPersonaOf} />
+                  <MemberProgressNotice ownerName={owner?.name ?? 'Zephyr'} faceOf={memberPersonaOf} />
                 )}
                 {/* 等主智能体汇总的后台子智能体（同上，不进对话记录，全部结束时消失）。 */}
-                {isTail && !memberView && <SubagentProgressNotice ownerName={owner?.name ?? 'Deva'} />}
+                {isTail && !memberView && <SubagentProgressNotice ownerName={owner?.name ?? 'Zephyr'} />}
                 {/* 成员或后台子智能体在等你处理（不进对话记录，处理完消失）。按会话重挂载，展开与回执不串到别的对话。 */}
                 {isTail && (!memberView || waits.length > 0) && (
                   <MemberAsks

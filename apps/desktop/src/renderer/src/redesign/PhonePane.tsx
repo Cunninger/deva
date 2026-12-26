@@ -406,7 +406,7 @@ function usePlaceholderQr(): string | null {
   const [uri, setUri] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
-    placeholderQr ??= QRCode.toDataURL('Deva', { margin: 1, width: 300, errorCorrectionLevel: 'H' })
+    placeholderQr ??= QRCode.toDataURL('Zephyr', { margin: 1, width: 300, errorCorrectionLevel: 'H' })
     void placeholderQr.then((u) => alive && setUri(u))
     return () => {
       alive = false

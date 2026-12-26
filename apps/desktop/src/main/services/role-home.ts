@@ -18,9 +18,14 @@ import { trustRoot } from './fs-guard'
  *  （ToolContext.workspaceRoot），默认工作区另放在 ToolContext.homeDir。
  */
 
-/** Deva 放用户文件的根目录。隔离实例（设了 DEVA_HOME）放进它自己的目录，不往用户真实的 ~/Deva 里写。 */
+/** 放用户文件的根目录。隔离实例（设了 ZEPHYR_HOME / DEVA_HOME）放进它自己的目录；既有 ~/Deva 保持复用。 */
 function devaFilesRoot(): string {
-  return process.env.DEVA_HOME?.trim() ? join(getDevaHome(), 'Deva') : join(homedir(), 'Deva')
+  if (process.env.ZEPHYR_HOME?.trim() || process.env.DEVA_HOME?.trim()) {
+    const legacy = join(getDevaHome(), 'Deva')
+    return existsSync(legacy) ? legacy : join(getDevaHome(), 'Zephyr')
+  }
+  const legacy = join(homedir(), 'Deva')
+  return existsSync(legacy) ? legacy : join(homedir(), 'Zephyr')
 }
 
 /** 各角色默认工作区的上级目录。 */

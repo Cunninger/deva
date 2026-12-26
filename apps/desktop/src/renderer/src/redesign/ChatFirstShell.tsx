@@ -637,7 +637,7 @@ export function ChatFirstShell(): React.JSX.Element {
         sessionTitle={topSessionTitle}
         sessionStreaming={!!topSessionState?.streaming}
         sessionAttention={!!topSessionState?.attention}
-        personaName={owner?.name ?? 'Deva'}
+        personaName={owner?.name ?? 'Zephyr'}
         onToggleSidebar={() => {
           if (settingsOpen) setSettingsOpen(false)
           if (railTab !== 'chats') setRailTab('chats')

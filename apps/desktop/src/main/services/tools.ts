@@ -425,7 +425,7 @@ const DEFERRED: Record<string, { brief: string; guide?: string }> = {
     brief:
       '为用户创建定时任务（周期执行或一次性，如「每天 10 点发我热点新闻」「下午 5 点提醒我开会」）：生成一张确认名片，用户确认后才真正创建。'
   },
-  create_mcp: { brief: '把一个 MCP 服务接入 Deva：写入配置并启用。仅在用户明确想接入某个 MCP 服务时使用。' }
+  create_mcp: { brief: '把一个 MCP 服务接入 Zephyr：写入配置并启用。仅在用户明确想接入某个 MCP 服务时使用。' }
 }
 
 export const toolSpecs: ToolSpec[] = fullToolSpecs.map((t) => {
@@ -1545,7 +1545,7 @@ const toolHandlers: Record<string, (a: Record<string, unknown>, ctx: ToolContext
         signal: controller.signal,
         redirect: 'follow',
         headers: {
-          'user-agent': `Deva/${app.getVersion()} (+https://github.com/Cunninger/deva)`,
+          'user-agent': `Zephyr/${app.getVersion()} (+https://github.com/Cunninger/deva)`,
           accept: 'text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.8'
         }
       })

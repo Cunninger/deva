@@ -86,28 +86,28 @@ function canAutoInstall(): boolean {
 function linuxPackage(): 'appimage' | 'deb' | null {
   if (!app.isPackaged) return null
   if (process.env.APPIMAGE) return 'appimage'
-  if (process.execPath.startsWith('/opt/Deva/')) return 'deb'
+  if (process.execPath.startsWith('/opt/Zephyr/') || process.execPath.startsWith('/opt/Deva/')) return 'deb'
   return null
 }
 
 /** 本机该下载的文件名（安装包 / 便携版 zip / AppImage / deb）；没有对应文件的情形返回 null（只能打开 Release 页面）。 */
 function installerName(version: string): string | null {
   if (process.platform === 'win32')
-    return isPortable() ? `Deva-${version}-portable.zip` : `Deva-${version}-setup.exe`
+    return isPortable() ? `Zephyr-${version}-portable.zip` : `Zephyr-${version}-setup.exe`
   if (process.platform === 'darwin') {
     // x64 版经 Rosetta 跑在 Apple 芯片上时 process.arch 也是 x64，改推原生的 arm64 包
     const arm = process.arch === 'arm64' || app.runningUnderARM64Translation
-    return `Deva-${version}-${arm ? 'arm64' : 'x64'}.dmg`
+    return `Zephyr-${version}-${arm ? 'arm64' : 'x64'}.dmg`
   }
   // Linux：按安装方式给同类包，文件名带架构（见 electron-builder.yml 的 linux.artifactName）。
   // 注意 electron-builder 用的是各格式自己的架构名：AppImage 的 x64 叫 x86_64、deb 叫 amd64，arm64 都不变，
   // 不是 Windows/macOS 那套 x64。下载后由用户自己替换 / 安装，不做应用内自动安装。
   if (process.platform === 'linux') {
     const pkg = linuxPackage()
-    if (pkg === 'deb') return `Deva-${version}-${process.arch === 'arm64' ? 'arm64' : 'amd64'}.deb`
+    if (pkg === 'deb') return `Zephyr-${version}-${process.arch === 'arm64' ? 'arm64' : 'amd64'}.deb`
     if (pkg === 'appimage') {
       const arch = process.arch === 'arm64' ? 'arm64' : process.arch === 'ia32' ? 'i386' : 'x86_64'
-      return `Deva-${version}-${arch}.AppImage`
+      return `Zephyr-${version}-${arch}.AppImage`
     }
   }
   return null

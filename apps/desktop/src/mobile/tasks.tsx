@@ -212,7 +212,7 @@ function TaskInfo({ store, task }: { store: Store; task: WebTask }): React.JSX.E
       </Row>
       <Row k={t('persona')}>
         <Avatar persona={persona} seed={task.personaId} size={22} />
-        {persona?.name ?? 'Deva'}
+        {persona?.name ?? 'Zephyr'}
       </Row>
       <Row k={t('model')}>{task.model ?? t('taskModelDefault')}</Row>
       <Row k={t('taskRunMode')}>{task.owner ? t('taskRunIn', { name: task.owner.title }) : t('taskRunAlone')}</Row>

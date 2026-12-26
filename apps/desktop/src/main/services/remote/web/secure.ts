@@ -47,7 +47,7 @@ export function createSecureGate(opts: GateOptions): RawSink {
       const onHi = async (hi: unknown): Promise<void> => {
         if (!isPhoneHi(hi)) return shut()
         if (hi.v !== CRYPTO_VERSION) {
-          plain({ t: 'err', code: 'version', message: '手机网页与电脑端 Deva 的版本不匹配，请刷新页面或更新电脑上的 Deva。' })
+          plain({ t: 'err', code: 'version', message: '手机网页与电脑端 Zephyr 的版本不匹配，请刷新页面或更新电脑上的 Zephyr。' })
           return shut()
         }
         pending = true

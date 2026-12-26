@@ -1,4 +1,5 @@
 import { app, shell, BrowserWindow, ipcMain, nativeTheme, Tray, Menu } from 'electron'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { getConfig, registerConfigIpc } from './services/config'
@@ -236,7 +237,7 @@ function showMainWindow(): void {
 
 /**
  * 建系统托盘（幂等）：图标运行期生成（tray-icon.ts，无二进制资产；macOS 为单色模板图）。
- * 菜单——显示 Deva / 定时任务概览〔直达 Tasks 标签〕/ 退出；左键切换窗口可见。
+ * 菜单——显示 Zephyr / 定时任务概览〔直达 Tasks 标签〕/ 退出；左键切换窗口可见。
  * 菜单文案按启动时 config.locale 取中/英（运行时改语言需重启方更新，可接受）。
  */
 function createTray(): void {
@@ -249,9 +250,9 @@ function createTray(): void {
   }
   const en = getConfig().locale === 'en'
   const L = en
-    ? { show: 'Show Deva', tasks: 'Scheduled tasks', quit: 'Quit' }
-    : { show: '显示 Deva', tasks: '定时任务概览', quit: '退出' }
-  tray.setToolTip('Deva')
+    ? { show: 'Show Zephyr', tasks: 'Scheduled tasks', quit: 'Quit' }
+    : { show: '显示 Zephyr', tasks: '定时任务概览', quit: '退出' }
+  tray.setToolTip('Zephyr')
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: L.show, click: showMainWindow },
@@ -291,16 +292,25 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
-  electronApp.setAppUserModelId('dev.cunninger.deva')
+  electronApp.setAppUserModelId('dev.cunninger.zephyr')
   // 便携版没有开始菜单快捷方式：注册通知显示名与图标，否则通知标题是原始 ID（须早于第一条通知）
-  registerToastIdentity('dev.cunninger.deva')
-  // Linux AppImage：把 desktop 入口与图标写到用户目录，启动器里才找得到 Deva（后台进行，不阻塞启动）
+  registerToastIdentity('dev.cunninger.zephyr')
+  // Linux AppImage：把 desktop 入口与图标写到用户目录，启动器里才找得到 Zephyr（后台进行，不阻塞启动）
   void integrateAppImage()
-  // Linux X11：窗口的 WM_CLASS 取自应用名（默认是 package.json 的 @deva/desktop），与 deva.desktop 的
-  // StartupWMClass=deva 对不上，任务栏就归不到 Deva 图标下（Wayland 的 app_id 取 desktopName，不受影响）。
+  // Linux X11：窗口的 WM_CLASS 取自应用名（默认是 package.json 的 @deva/desktop），与 zephyr.desktop 的
+  // StartupWMClass=zephyr 对不上，任务栏就归不到 Zephyr 图标下（Wayland 的 app_id 取 desktopName，不受影响）。
   // 必须在 ready 之后改：应用名同时决定 userData 目录与钥匙环里加密密钥的条目名（application=@deva/desktop），
   // ready 前改会换目录、找不到原密钥，已存的 API 密钥就解不开了；ready 后两者都已定下，只影响之后建的窗口。
-  if (process.platform === 'linux') app.setName('deva')
+  if (process.platform === 'linux') app.setName('zephyr')
+  // macOS 开发态：Dock 图标换成 Zephyr 图标（不改 app.setName，以免影响 macOS Keychain 密钥条目）。
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    try {
+      const macIcon = join(__dirname, '../../build/icon-mac.png')
+      if (existsSync(macIcon)) app.dock?.setIcon(macIcon)
+    } catch {
+      /* 图标设置失败不影响启动 */
+    }
+  }
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
@@ -311,10 +321,10 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle('window:set-overlay', (_evt, symbolColor: string) => {
     if (!mainWindow) return
     if (process.platform === 'win32') {
-      mainWindow.setTitleBarOverlay({ color: '#00000000', symbolColor, height: 40 })
+      mainWindow.setTitleBarOverlay({ color: '#00000000', symbolColor, height: 38 })
     } else if (process.platform === 'linux') {
       const dark = symbolColor === OVERLAY_SYMBOL.dark
-      mainWindow.setTitleBarOverlay({ color: dark ? OVERLAY_BG.dark : OVERLAY_BG.light, height: 40 })
+      mainWindow.setTitleBarOverlay({ color: dark ? OVERLAY_BG.dark : OVERLAY_BG.light, height: 38 })
     }
   })
 

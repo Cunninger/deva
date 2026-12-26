@@ -29,7 +29,7 @@ export function ChatMenu({ store, s, onClose }: { store: Store; s: WebSession; o
               <SessionFace s={s} personas={store.personas} size={44} still />
               <span className="sheet__whok">
                 <b>{s.title}</b>
-                <span>{persona?.name ?? 'Deva'}</span>
+                <span>{persona?.name ?? 'Zephyr'}</span>
               </span>
             </div>
             {view === 'delete' ? (
@@ -49,7 +49,7 @@ export function ChatMenu({ store, s, onClose }: { store: Store; s: WebSession; o
                     <span className="info__k">{t('persona')}</span>
                     <span className="info__v">
                       <Avatar persona={persona} seed={s.personaId} size={22} />
-                      {persona?.name ?? 'Deva'}
+                      {persona?.name ?? 'Zephyr'}
                     </span>
                   </div>
                   {!!s.members?.length && (

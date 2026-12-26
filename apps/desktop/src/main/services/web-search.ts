@@ -224,7 +224,7 @@ async function readTextCapped(res: Response, cap = SEARCH_MAX_BYTES): Promise<st
 
 function userAgent(): string {
   const ver = typeof app?.getVersion === 'function' ? app.getVersion() : '1.0.0'
-  return `Deva/${ver} (+https://github.com/Cunninger/deva)`
+  return `Zephyr/${ver} (+https://github.com/Cunninger/deva)`
 }
 
 // ── 3. 配置读取与多后端路由决策 ───────────────────────────────────────────────────

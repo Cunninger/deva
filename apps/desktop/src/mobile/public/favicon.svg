@@ -9,13 +9,9 @@
   <!-- 圆角方形底板 -->
   <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
 
-  <g fill="#FFFFFF" transform="translate(-27 -26)">
-    <!-- 感叹号：竖线 = D 的第一笔 -->
-    <rect x="312" y="272" width="96" height="380" rx="48"/>
-    <circle cx="360" cy="756" r="48"/>
-
-    <!-- 半圆：D 的弧 -->
-    <path d="M468 320 H500 A218 218 0 0 1 500 756 H468"
-          fill="none" stroke="#FFFFFF" stroke-width="96" stroke-linejoin="round"/>
-  </g>
+  <!-- Zephyr ·Z 标志：微风圆点 + Z 笔画 -->
+  <circle cx="320" cy="304" r="48" fill="#FFFFFF"/>
+  <path d="M488 304 H704 L320 720 H704"
+        fill="none" stroke="#FFFFFF" stroke-width="96"
+        stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

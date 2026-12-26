@@ -13,7 +13,8 @@ import { getAppIcon } from './tray-icon'
 
 /** 程序目录里有 NSIS 卸载程序（electron-builder 固定命名为「Uninstall <productName>.exe」）= 经 exe 安装程序装的。 */
 export function installedByNsis(): boolean {
-  return existsSync(join(dirname(process.execPath), 'Uninstall Deva.exe'))
+  const dir = dirname(process.execPath)
+  return existsSync(join(dir, 'Uninstall Zephyr.exe')) || existsSync(join(dir, 'Uninstall Deva.exe'))
 }
 
 /** Windows 便携版：打包产物但不是装出来的。 */
@@ -40,7 +41,7 @@ export function registerToastIdentity(appId: string): void {
       () => {}
     )
   }
-  set('DisplayName', 'Deva')
+  set('DisplayName', 'Zephyr')
   try {
     const icon = join(app.getPath('userData'), 'notification-icon.png')
     writeFileSync(icon, getAppIcon().toPNG({ scaleFactor: 2 }))

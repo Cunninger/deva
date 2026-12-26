@@ -210,7 +210,7 @@ export function SessionSheet({ store, s, onClose }: { store: Store; s: WebSessio
           <span className="sheet__whok">
             <b>{s.title}</b>
             <span>
-              {persona?.name ?? 'Deva'} · {fmtListTime(s.updatedAt)}
+              {persona?.name ?? 'Zephyr'} · {fmtListTime(s.updatedAt)}
             </span>
           </span>
         </div>

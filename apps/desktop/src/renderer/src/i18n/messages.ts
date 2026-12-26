@@ -10,7 +10,7 @@ export interface MessageTree {
 }
 
 const zhCN: MessageTree = {
-  app: { name: 'Deva', tagline: '' },
+  app: { name: 'Zephyr', tagline: '' },
   activity: {
     chat: '对话',
     explorer: '资源管理器',
@@ -196,8 +196,8 @@ const zhCN: MessageTree = {
     rolesSummary: '{names}等 {n} 个角色'
   },
   chat: {
-    role: { user: '我', agent: 'Deva' },
-    placeholder: '向 Deva 描述你的任务，或输入 / 使用技能…',
+    role: { user: '我', agent: 'Zephyr' },
+    placeholder: '向 Zephyr 描述你的任务，或输入 / 使用技能…',
     send: '发送',
     stop: '停止',
     // 回合进行中插入的消息（执行步骤里的节点）
@@ -284,7 +284,7 @@ const zhCN: MessageTree = {
       autoCompact: '自动压缩'
     },
     empty: '有什么可以帮你？',
-    emptyHint: '描述任务，Deva 会读写项目文件、按需请求授权来完成。',
+    emptyHint: '描述任务，Zephyr 会读写项目文件、按需请求授权来完成。',
     error: '出错了',
     notice: {
       truncated: '回复多次撞上输出长度上限或工具参数不完整，自动续写仍未完成，已停下。可发送「继续」，或让我把内容拆小、分段写入文件。',
@@ -745,9 +745,9 @@ const zhCN: MessageTree = {
     addTitle: '通过{p}连接',
     listEmpty: '还没有连接，点上方的 + 添加。',
     detailEmpty: '在左侧选择一项查看详情。',
-    paneHint: '在手机上继续用 Deva：扫码用 Deva 手机版，或接入飞书、Telegram。',
+    paneHint: '在手机上继续用 Zephyr：扫码用 Zephyr 手机版，或接入飞书、Telegram。',
     unnamed: '未命名',
-    platform: { web: 'Deva 手机版', feishu: '飞书', telegram: 'Telegram' },
+    platform: { web: 'Zephyr 手机版', feishu: '飞书', telegram: 'Telegram' },
     region: { cn: '中国', intl: '国际' },
     state: { off: '未启用', connecting: '连接中', connected: '已连接', error: '连接失败' },
     enable: '启用',
@@ -764,9 +764,9 @@ const zhCN: MessageTree = {
     scanOpenLink: '在电脑上的 Telegram 中打开',
     scanNote: {
       feishu:
-        '扫码的飞书账号会自动成为这个机器人的主人，创建完成后机器人会主动给你发消息。电脑上的 Deva 需要保持运行（关窗驻留托盘即可）。',
+        '扫码的飞书账号会自动成为这个机器人的主人，创建完成后机器人会主动给你发消息。电脑上的 Zephyr 需要保持运行（关窗驻留托盘即可）。',
       telegram:
-        '点 Start 的 Telegram 账号会成为这个机器人的主人。Token 只加密保存在这台电脑上。电脑上的 Deva 需要保持运行（关窗驻留托盘即可），且能访问 Telegram（如需代理，请设置系统代理）。'
+        '点 Start 的 Telegram 账号会成为这个机器人的主人。Token 只加密保存在这台电脑上。电脑上的 Zephyr 需要保持运行（关窗驻留托盘即可），且能访问 Telegram（如需代理，请设置系统代理）。'
     },
     tokenLead: '扫码打开 BotFather，发送 /newbot 创建机器人，再把它回复的 Token 粘贴到下面。',
     tokenPlaceholder: '粘贴 Token，形如 123456789:AAH…',
@@ -778,7 +778,7 @@ const zhCN: MessageTree = {
       expired: '二维码已过期。'
     },
     users: '可以使用的账号',
-    usersHint: '只有这些账号能通过机器人和 Deva 对话。',
+    usersHint: '只有这些账号能通过机器人和 Zephyr 对话。',
     usersEmpty: '还没有账号。',
     owner: '主人',
     invite: '邀请其他账号',
@@ -790,7 +790,7 @@ const zhCN: MessageTree = {
     inviteRegen: '重新生成',
     inviteCancel: '取消邀请',
     removeUser: '移除',
-    removeUserConfirm: '移除后，这个账号将无法再通过机器人操作 Deva。',
+    removeUserConfirm: '移除后，这个账号将无法再通过机器人操作 Zephyr。',
     replyMode: '回复方式',
     replyModeOpt: { stream: '流式卡片', final: '仅最终结果' },
     replyModeHint: {
@@ -816,7 +816,7 @@ const zhCN: MessageTree = {
     usageText:
       '直接发消息就是在当前对话里继续聊。指令：/new 新建对话、/list 最近对话、/use 序号 切换、/stop 停止、/status 当前对话、/help 帮助。计划审批、提问、定时任务完成通知都会以卡片形式发给你。',
     security:
-      '安全提示：能使用机器人的账号可以让 Deva 在这台电脑上读写文件、运行命令，权限和你在电脑上使用时一样。机器人只响应私聊，群聊消息一律忽略。',
+      '安全提示：能使用机器人的账号可以让 Zephyr 在这台电脑上读写文件、运行命令，权限和你在电脑上使用时一样。机器人只响应私聊，群聊消息一律忽略。',
     delete: '删除',
     deleteConfirm: {
       feishu: '删除后机器人将断开连接，手机上无法再使用。飞书开放平台上的应用不会被删除，可自行在开放平台删除。',
@@ -824,7 +824,7 @@ const zhCN: MessageTree = {
     }
   },
   phone: {
-    title: 'Deva 手机版',
+    title: 'Zephyr 手机版',
     rowOff: '未启用',
     rowNone: '还没有连接手机',
     rowDevices: '{n} 台手机',
@@ -832,7 +832,7 @@ const zhCN: MessageTree = {
     via: { relay: '远程', lan: '局域网' },
     linkDown: { relay: '远程连接失败', lan: '局域网连接失败' },
     linkDownDevices: '{n} 台手机暂时无法使用',
-    introTitle: '在手机上用 Deva',
+    introTitle: '在手机上用 Zephyr',
     introLead: '扫码即用，无需安装。可查看电脑上的全部对话，回复完成时提醒你。',
     connectingShort: '正在连接…',
     qrOff: '未开启',
@@ -853,7 +853,7 @@ const zhCN: MessageTree = {
     pairedLead: '已可在手机上查看全部对话。添加到主屏幕后可收到通知。',
     pairAnother: '再连一台',
     devices: '已连接的手机',
-    devicesHint: '这些手机可以使用这台电脑上的 Deva。',
+    devicesHint: '这些手机可以使用这台电脑上的 Zephyr。',
     connectNew: '连接新手机',
     retry: '重试',
     deviceNew: '新',
@@ -866,7 +866,7 @@ const zhCN: MessageTree = {
     removeTitle: '移除这台手机',
     removeConfirm: '移除后这台手机将无法使用，需重新扫码。',
     deleteConfirm: '删除后已连接的手机都会断开，需重新添加并扫码。',
-    security: '已连接的手机可以让 Deva 在这台电脑上读写文件、运行命令，请只用自己的手机扫码。'
+    security: '已连接的手机可以让 Zephyr 在这台电脑上读写文件、运行命令，请只用自己的手机扫码。'
   },
   settings: {
     title: '设置',
@@ -933,16 +933,16 @@ const zhCN: MessageTree = {
       notes: '更新说明',
       download: '下载更新',
       downloadInstaller: '下载安装包',
-      manualHintMac: '下载后打开安装包，先退出 Deva，再把 Deva 拖进「应用程序」替换旧版。',
+      manualHintMac: '下载后打开安装包，先退出 Zephyr，再把 Zephyr 拖进「应用程序」替换旧版。',
       manualHint: '下载后运行安装包，直接覆盖安装即可。',
-      manualHintLinux: '下载 AppImage 后先退出 Deva，把它设为可执行（chmod +x），再替换旧文件即可。',
-      manualHintDeb: '下载后先退出 Deva，在下载目录里运行 sudo apt install ./{file} 覆盖安装即可。',
+      manualHintLinux: '下载 AppImage 后先退出 Zephyr，把它设为可执行（chmod +x），再替换旧文件即可。',
+      manualHintDeb: '下载后先退出 Zephyr，在下载目录里运行 sudo apt install ./{file} 覆盖安装即可。',
       downloadPortable: '下载便携版',
-      portableHint: '下载后退出 Deva，解压新版本并替换原文件夹即可，设置与对话不受影响。',
+      portableHint: '下载后退出 Zephyr，解压新版本并替换原文件夹即可，设置与对话不受影响。',
       downloading: '正在下载 {percent}%',
       downloaded: '新版本 {version} 已下载',
       install: '重启并安装',
-      installHint: '安装期间 Deva 将自动重启。如暂不安装，更新将在下次退出 Deva 时自动完成。',
+      installHint: '安装期间 Zephyr 将自动重启。如暂不安装，更新将在下次退出 Zephyr 时自动完成。',
       checkFailed: '检查更新失败',
       downloadFailed: '下载更新失败',
       retry: '重试',
@@ -1600,7 +1600,7 @@ const zhCN: MessageTree = {
       memDelete: '删除',
       memDeleteConfirm: '确定删除这条记忆吗？\n「{content}」',
       memClear: '清空全部记忆',
-      memClearConfirm: '确定清空全部记忆吗？Deva 将忘记关于你的所有习惯与偏好，此操作不可撤销。',
+      memClearConfirm: '确定清空全部记忆吗？Zephyr 将忘记关于你的所有习惯与偏好，此操作不可撤销。',
       err: {
         empty: '标题不能为空',
         tooLong: '标题最多 {max} 字，请精简成一句话',
@@ -1663,11 +1663,11 @@ const zhCN: MessageTree = {
     skillDeleteConfirmMac: '技能文件夹（含其中的脚本与资料）将移到废纸篓，可从废纸篓还原。',
     skillDeleteFailed: '删除失败：技能文件夹可能正被占用，可稍后重试或在文件夹中手动删除。'
   },
-  // 内置浏览器：「Deva 浏览器」窗口的外框与主窗口输入框上方的胶囊
+  // 内置浏览器：「Zephyr 浏览器」窗口的外框与主窗口输入框上方的胶囊
   browser: {
-    title: 'Deva 浏览器',
-    emptyTitle: 'Deva 打开的网页会显示在这里',
-    emptyHint: '在对话里让 Deva 打开网页，就能在这里查看它的操作',
+    title: 'Zephyr 浏览器',
+    emptyTitle: 'Zephyr 打开的网页会显示在这里',
+    emptyHint: '在对话里让 Zephyr 打开网页，就能在这里查看它的操作',
     untitled: '加载中…',
     closeTab: '关闭标签',
     back: '后退',
@@ -1683,11 +1683,11 @@ const zhCN: MessageTree = {
     closePage: '关闭这个网页',
     threadBadge: '浏览器里开着 {n} 个网页',
     closeAll: '全部关闭',
-    closeLocked: 'Deva 正在用，暂不能关闭',
+    closeLocked: 'Zephyr 正在用，暂不能关闭',
     openedBy: '{name} 打开的网页',
     operating: '{name} 正在操作',
     stop: '停止',
-    stopHint: '停止 Deva 本轮的工作',
+    stopHint: '停止 Zephyr 本轮的工作',
     handoff: {
       login: '{name} 需要你登录这个网站',
       captcha: '{name} 需要你完成页面上的验证',
@@ -1745,7 +1745,7 @@ const zhCN: MessageTree = {
 }
 
 const en: MessageTree = {
-  app: { name: 'Deva', tagline: '' },
+  app: { name: 'Zephyr', tagline: '' },
   activity: {
     chat: 'Chat',
     explorer: 'Explorer',
@@ -1932,8 +1932,8 @@ const en: MessageTree = {
     rolesSummary: '{names} and {rest} more'
   },
   chat: {
-    role: { user: 'You', agent: 'Deva' },
-    placeholder: 'Describe a task for Deva, or type / to use a skill…',
+    role: { user: 'You', agent: 'Zephyr' },
+    placeholder: 'Describe a task for Zephyr, or type / to use a skill…',
     send: 'Send',
     stop: 'Stop',
     insert: {
@@ -2018,7 +2018,7 @@ const en: MessageTree = {
       autoCompact: 'Auto-compact'
     },
     empty: 'How can I help?',
-    emptyHint: 'Describe a task; Deva reads and writes project files, asking permission as needed.',
+    emptyHint: 'Describe a task; Zephyr reads and writes project files, asking permission as needed.',
     error: 'Something went wrong',
     notice: {
       truncated: 'Replies kept hitting the output length limit or producing incomplete tool arguments, and automatic continuation didn’t finish, so I stopped. Send “continue”, or ask me to split the work into smaller pieces.',
@@ -2467,9 +2467,9 @@ const en: MessageTree = {
     addTitle: 'Connect via {p}',
     listEmpty: 'Nothing connected yet. Use + above to add one.',
     detailEmpty: 'Select an item on the left to see its details.',
-    paneHint: 'Keep using Deva on your phone: scan to use Deva Mobile, or connect Feishu or Telegram.',
+    paneHint: 'Keep using Zephyr on your phone: scan to use Zephyr Mobile, or connect Feishu or Telegram.',
     unnamed: 'Unnamed',
-    platform: { web: 'Deva Mobile', feishu: 'Feishu', telegram: 'Telegram' },
+    platform: { web: 'Zephyr Mobile', feishu: 'Feishu', telegram: 'Telegram' },
     region: { cn: 'China', intl: 'Intl' },
     state: { off: 'Off', connecting: 'Connecting', connected: 'Connected', error: 'Connection failed' },
     enable: 'Enable',
@@ -2486,9 +2486,9 @@ const en: MessageTree = {
     scanOpenLink: 'Open in Telegram on this computer',
     scanNote: {
       feishu:
-        'The account that scans becomes the owner of the bot, and the bot will message you once it is ready. Deva must stay running on this computer (keeping it in the tray is enough).',
+        'The account that scans becomes the owner of the bot, and the bot will message you once it is ready. Zephyr must stay running on this computer (keeping it in the tray is enough).',
       telegram:
-        'The Telegram account that taps Start becomes the owner of the bot. The token is stored encrypted on this computer only. Deva must stay running here (keeping it in the tray is enough) and be able to reach Telegram (set a system proxy if you need one).'
+        'The Telegram account that taps Start becomes the owner of the bot. The token is stored encrypted on this computer only. Zephyr must stay running here (keeping it in the tray is enough) and be able to reach Telegram (set a system proxy if you need one).'
     },
     tokenLead: 'Scan to open BotFather, send /newbot to create a bot, then paste the token it replies with below.',
     tokenPlaceholder: 'Paste the token, e.g. 123456789:AAH…',
@@ -2500,7 +2500,7 @@ const en: MessageTree = {
       expired: 'The QR code has expired.'
     },
     users: 'Allowed accounts',
-    usersHint: 'Only these accounts can talk to Deva through the bot.',
+    usersHint: 'Only these accounts can talk to Zephyr through the bot.',
     usersEmpty: 'No accounts yet.',
     owner: 'Owner',
     invite: 'Invite another account',
@@ -2512,7 +2512,7 @@ const en: MessageTree = {
     inviteRegen: 'Regenerate',
     inviteCancel: 'Cancel invite',
     removeUser: 'Remove',
-    removeUserConfirm: 'This account will no longer be able to control Deva through the bot.',
+    removeUserConfirm: 'This account will no longer be able to control Zephyr through the bot.',
     replyMode: 'Replies',
     replyModeOpt: { stream: 'Streaming card', final: 'Final result only' },
     replyModeHint: {
@@ -2539,7 +2539,7 @@ const en: MessageTree = {
     usageText:
       'Just send a message to continue the current conversation. Commands: /new, /list, /use <n>, /stop, /status, /help. Plan reviews, questions and scheduled-task results arrive as cards.',
     security:
-      'Security note: allowed accounts can make Deva read and write files and run commands on this computer, with the same permissions you have here. The bot only answers direct messages; group chats are ignored.',
+      'Security note: allowed accounts can make Zephyr read and write files and run commands on this computer, with the same permissions you have here. The bot only answers direct messages; group chats are ignored.',
     delete: 'Delete',
     deleteConfirm: {
       feishu:
@@ -2549,7 +2549,7 @@ const en: MessageTree = {
     }
   },
   phone: {
-    title: 'Deva Mobile',
+    title: 'Zephyr Mobile',
     rowOff: 'Off',
     rowNone: 'No phone connected yet',
     rowDevices: '{n} phones',
@@ -2557,7 +2557,7 @@ const en: MessageTree = {
     via: { relay: 'Remote', lan: 'Local network' },
     linkDown: { relay: 'Remote connection failed', lan: 'Local network failed' },
     linkDownDevices: '{n} phones can’t connect for now',
-    introTitle: 'Use Deva on your phone',
+    introTitle: 'Use Zephyr on your phone',
     introLead: 'Scan to use, nothing to install. See every chat on this computer and get notified when replies are done.',
     connectingShort: 'Connecting…',
     qrOff: 'Off',
@@ -2578,7 +2578,7 @@ const en: MessageTree = {
     pairedLead: 'Every chat is now on your phone. Add it to the home screen to get notifications.',
     pairAnother: 'Connect another',
     devices: 'Connected phones',
-    devicesHint: 'These phones can use Deva on this computer.',
+    devicesHint: 'These phones can use Zephyr on this computer.',
     connectNew: 'Connect a phone',
     retry: 'Retry',
     deviceNew: 'New',
@@ -2591,7 +2591,7 @@ const en: MessageTree = {
     removeTitle: 'Remove this phone',
     removeConfirm: 'This phone will stop working until you scan again.',
     deleteConfirm: 'All connected phones will be disconnected. Add it again and scan to reconnect.',
-    security: 'A connected phone can make Deva read and write files and run commands on this computer. Only scan with your own phone.'
+    security: 'A connected phone can make Zephyr read and write files and run commands on this computer. Only scan with your own phone.'
   },
   settings: {
     title: 'Settings',
@@ -2659,20 +2659,20 @@ const en: MessageTree = {
       download: 'Download update',
       downloadInstaller: 'Download installer',
       manualHintMac:
-        'Open the downloaded installer, quit Deva, then drag Deva into Applications to replace the old version.',
+        'Open the downloaded installer, quit Zephyr, then drag Zephyr into Applications to replace the old version.',
       manualHint: 'Run the downloaded installer to install over the current version.',
       manualHintLinux:
-        'Quit Deva, make the downloaded AppImage executable (chmod +x), then replace the old file.',
+        'Quit Zephyr, make the downloaded AppImage executable (chmod +x), then replace the old file.',
       manualHintDeb:
-        'Quit Deva, then run sudo apt install ./{file} in your download folder to install over the current version.',
+        'Quit Zephyr, then run sudo apt install ./{file} in your download folder to install over the current version.',
       downloadPortable: 'Download portable version',
       portableHint:
-        'Quit Deva, then extract the new version and replace the old folder. Your settings and conversations are not affected.',
+        'Quit Zephyr, then extract the new version and replace the old folder. Your settings and conversations are not affected.',
       downloading: 'Downloading {percent}%',
       downloaded: 'Version {version} downloaded',
       install: 'Restart and install',
       installHint:
-        'Deva will restart to complete the installation. Otherwise, the update will be installed automatically the next time you quit Deva.',
+        'Zephyr will restart to complete the installation. Otherwise, the update will be installed automatically the next time you quit Zephyr.',
       checkFailed: 'Couldn’t check for updates',
       downloadFailed: 'Couldn’t download the update',
       retry: 'Retry',
@@ -3069,7 +3069,7 @@ const en: MessageTree = {
         skip: 'Skip'
       },
       status: {
-        conflict: 'Modified outside Deva after the checkpoint — skipped by default',
+        conflict: 'Modified outside Zephyr after the checkpoint — skipped by default',
         link: 'Linked file (symlink / hard link) — not written back, for safety',
         blob_missing: 'Backup is missing — can’t be restored',
         too_large: 'Too large — it wasn’t backed up at the time'
@@ -3313,7 +3313,7 @@ const en: MessageTree = {
     profile: {
       open: 'Profile',
       title: 'Profile',
-      memTitle: 'What Deva remembers about you',
+      memTitle: 'What Zephyr remembers about you',
       memPage: 'Page {n} of {total}',
       memEmpty: 'No memories yet. Just tell "remember…".',
       memDetail: 'Memory',
@@ -3321,7 +3321,7 @@ const en: MessageTree = {
       memDeleteConfirm: 'Delete this memory?\n“{content}”',
       memClear: 'Clear all memories',
       memClearConfirm:
-        'Clear all memories? Deva will forget all your habits and preferences. This cannot be undone.',
+        'Clear all memories? Zephyr will forget all your habits and preferences. This cannot be undone.',
       err: {
         empty: 'Title cannot be empty',
         tooLong: 'Titles are limited to {max} characters — keep it to one sentence',
@@ -3388,9 +3388,9 @@ const en: MessageTree = {
       'Could not delete the skill. The folder may be in use; try again later or delete it manually.'
   },
   browser: {
-    title: 'Deva Browser',
-    emptyTitle: 'Pages Deva opens will show up here',
-    emptyHint: 'Ask Deva to open a page in a chat to watch what it does here',
+    title: 'Zephyr Browser',
+    emptyTitle: 'Pages Zephyr opens will show up here',
+    emptyHint: 'Ask Zephyr to open a page in a chat to watch what it does here',
     untitled: 'Loading…',
     closeTab: 'Close tab',
     back: 'Back',
@@ -3406,11 +3406,11 @@ const en: MessageTree = {
     closePage: 'Close this page',
     threadBadge: '{n} page(s) open in the browser',
     closeAll: 'Close all',
-    closeLocked: 'Deva is using these pages, so they cannot be closed yet',
+    closeLocked: 'Zephyr is using these pages, so they cannot be closed yet',
     openedBy: 'Opened by {name}',
     operating: '{name} is working',
     stop: 'Stop',
-    stopHint: "Stop Deva's current turn",
+    stopHint: "Stop Zephyr's current turn",
     handoff: {
       login: '{name} needs you to sign in to this site',
       captcha: '{name} needs you to complete the verification',

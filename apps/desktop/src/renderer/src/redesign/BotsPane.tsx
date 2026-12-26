@@ -746,7 +746,7 @@ function ScopePicker({
       return {
         id: s.id,
         title: s.title || t('bots.scopeUntitled'),
-        sub: `${p?.name ?? 'Deva'} · ${new Date(s.updatedAt).toLocaleString()}`,
+        sub: `${p?.name ?? 'Zephyr'} · ${new Date(s.updatedAt).toLocaleString()}`,
         persona: p
       }
     })

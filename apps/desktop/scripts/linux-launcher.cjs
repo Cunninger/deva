@@ -13,7 +13,7 @@ const fs = require('fs')
 const path = require('path')
 
 const LAUNCHER = `#!/usr/bin/env bash
-# Deva 启动脚本（构建时由 scripts/linux-launcher.cjs 生成）：Wayland 会话下补上原生 Wayland 与输入法参数
+# Zephyr 启动脚本（构建时由 scripts/linux-launcher.cjs 生成）：Wayland 会话下补上原生 Wayland 与输入法参数
 HERE="$(dirname "$(readlink -f "$0")")"
 flags=()
 if [ "$XDG_SESSION_TYPE" = wayland ] || [ -n "$WAYLAND_DISPLAY" ]; then

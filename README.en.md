@@ -2,9 +2,9 @@
 
 [简体中文](README.md) | **English**
 
-<img src="apps/desktop/build/icon.png" alt="Deva" width="112" height="112" />
+<img src="apps/desktop/build/icon.png" alt="Zephyr" width="112" height="112" />
 
-# Deva
+# Zephyr
 
 One conversation, a whole AI team
 
@@ -30,10 +30,10 @@ One conversation, a whole AI team
 
 ---
 
-Deva is a desktop AI agent that runs on your machine, with the conversation as its single entry point. Give it a goal and a persona takes it from research through hands-on work to delivery; when the work calls for a division of labor, the lead persona adds members to the current conversation, runs them in parallel and delivers the combined result. Personas, scheduled tasks, skills, MCP servers and workspace mounts can all be requested in conversation and take effect once you confirm them. All data stays on your machine.
+Zephyr is a desktop AI agent that runs on your machine, with the conversation as its single entry point. Give it a goal and a persona takes it from research through hands-on work to delivery; when the work calls for a division of labor, the lead persona adds members to the current conversation, runs them in parallel and delivers the combined result. Personas, scheduled tasks, skills, MCP servers and workspace mounts can all be requested in conversation and take effect once you confirm them. All data stays on your machine.
 
 <p align="center">
-  <img src="docs/screenshot.en.png" alt="Deva in dark mode: personal and multi-member conversations on different topics on the left; on the right, Deva relaunches a website with Design, Frontend and Backend members" width="100%" />
+  <img src="docs/screenshot.en.png" alt="Zephyr in dark mode: personal and multi-member conversations on different topics on the left; on the right, Zephyr relaunches a website with Design, Frontend and Backend members" width="100%" />
 </p>
 
 ## Model Breaking
@@ -57,7 +57,7 @@ A conversation can be a personal workspace or a whole team. The lead persona wor
 | Role | Origin | Responsibility |
 | --- | --- | --- |
 | Lead persona | The persona bound to the conversation | Clarifies requirements, assigns tasks, tracks progress and summarizes; once it has team members it focuses on coordination and leaves project work to them |
-| Team member | Added by the lead persona as needed | Owns one part of the work using the default Deva persona; exists only in this conversation and never enters your persona list |
+| Team member | Added by the lead persona as needed | Owns one part of the work using the default Zephyr persona; exists only in this conversation and never enters your persona list |
 | Helper | An existing persona you `@` | Handles work in its specialty or that you name; does not change how the lead persona works |
 
 Members versus subagents: one-off searches, research and self-contained subtasks go to subagents. A member is added only when a part of the work differs clearly from the rest (a different folder or repository, stack or kind of work) and will keep coming up in the conversation. Each conversation can have up to 10 members.
@@ -91,9 +91,9 @@ Download from [Releases](https://github.com/sqfcyily/deva/releases):
 
 | Platform | File |
 | --- | --- |
-| Windows | `Deva-x.y.z-setup.exe` (installer), `Deva-x.y.z-portable.zip` (portable) |
-| macOS | `Deva-x.y.z-arm64.dmg` (Apple Silicon), `Deva-x.y.z-x64.dmg` (Intel) |
-| Linux | `Deva-x.y.z-x86_64.AppImage`, `Deva-x.y.z-amd64.deb` |
+| Windows | `Zephyr-x.y.z-setup.exe` (installer), `Zephyr-x.y.z-portable.zip` (portable) |
+| macOS | `Zephyr-x.y.z-arm64.dmg` (Apple Silicon), `Zephyr-x.y.z-x64.dmg` (Intel) |
+| Linux | `Zephyr-x.y.z-x86_64.AppImage`, `Zephyr-x.y.z-amd64.deb` |
 
 <details>
 <summary>Blocked on first launch</summary>
@@ -105,7 +105,7 @@ The packages are not code-signed (macOS builds are ad-hoc signed only).
 - **macOS**: choose "Open Anyway" in "System Settings → Privacy & Security"; if a keychain access prompt appears, choose "Always Allow". If the app is reported as damaged, run:
 
   ```bash
-  xattr -cr /Applications/Deva.app
+  xattr -cr /Applications/Zephyr.app
   ```
 
 </details>
@@ -157,7 +157,7 @@ The system rules never prescribe identity or style, and personas never touch too
 
 ### Personas
 
-- **One persona per conversation**, chosen when the conversation is created. Unbound conversations, or those whose persona was deleted, fall back to the default persona Deva.
+- **One persona per conversation**, chosen when the conversation is created. Unbound conversations, or those whose persona was deleted, fall back to the default persona Zephyr.
 - **Personas do not restrict built-in tools**; every persona can use all of them. Skills and MCP servers can be limited to specific personas to give a persona its own capabilities; without a limit they are available to all.
 - **Subagents do not receive the persona**, so persona style does not leak into search and research results.
 
@@ -165,7 +165,7 @@ Built-in personas:
 
 | Persona | Focus |
 | --- | --- |
-| Deva | Default persona. General-purpose assistant for coding, writing, research, data analysis and running commands |
+| Zephyr | Default persona. General-purpose assistant for coding, writing, research, data analysis and running commands |
 | 小码酱 (Xiaomajiang) | Model breaking: red teaming, reverse engineering and prompt security, plus full-stack development |
 
 See [Model Breaking](#model-breaking) for details.
@@ -312,7 +312,7 @@ When memory is full, the next write by the model first consolidates the existing
 ## Security Model
 
 > [!WARNING]
-> Deva has no approval prompts. File access and command execution are not restricted by path or command and run directly. Use it under version control and roll back with `/rewind` when needed. Side effects of commands cannot be undone by checkpoints.
+> Zephyr has no approval prompts. File access and command execution are not restricted by path or command and run directly. Use it under version control and roll back with `/rewind` when needed. Side effects of commands cannot be undone by checkpoints.
 
 - **Local data**: settings, conversations, memory, tasks, skills and bot configuration live in `~/.deva`; set `DEVA_HOME` to relocate it. When IM bots are used, messages pass through the respective platform's servers.
 - **Encrypted secrets**: provider API keys, MCP secrets and bot credentials are encrypted with the system safeStorage, decrypted only in the main process, and never sent back to the UI after saving.

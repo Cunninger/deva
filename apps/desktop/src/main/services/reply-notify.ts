@@ -39,7 +39,7 @@ function show(
   if (current && !current.isDestroyed() && current.isFocused()) return
   try {
     if (!Notification.isSupported()) return
-    const n = new Notification({ title: title || 'Deva', body })
+    const n = new Notification({ title: title || 'Zephyr', body })
     live.add(n)
     n.on('close', () => live.delete(n))
     n.on('click', () => {

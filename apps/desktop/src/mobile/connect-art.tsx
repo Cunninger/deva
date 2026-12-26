@@ -1,8 +1,8 @@
 import { useId } from 'react'
 
 /**
- * 初始页与连接过程的插图：电脑（屏幕上是 Deva 标志）与手机（星芒），中间一串点。
- * 对比稿 design/mobile-welcome.html 方案 B；配色同电脑端「Deva 手机版」图标（renderer/src/assets/platforms/deva-phone.svg）。
+ * 初始页与连接过程的插图：电脑（屏幕上是 Zephyr 标志）与手机（星芒），中间一串点。
+ * 对比稿 design/mobile-welcome.html 方案 B；配色同电脑端「Zephyr 手机版」图标（renderer/src/assets/platforms/deva-phone.svg）。
  * idle = 静止；flow = 连接中，点依次亮起；broken = 二维码失效 / 已断开 / 电脑不在线，连线中间打叉。
  */
 export type ArtState = 'idle' | 'flow' | 'broken'
@@ -28,15 +28,19 @@ export function ConnectArt({ state = 'idle' }: { state?: ArtState }): React.JSX.
           <stop offset="1" stopColor="#E0479E" />
         </linearGradient>
       </defs>
-      {/* 电脑：屏幕 + 底座，屏幕中间是标志「!D」（同 build/icon.svg，1024 坐标缩小放进屏幕中心 (62, 53)）。 */}
+      {/* 电脑：屏幕 + 底座，屏幕中间是标志「·Z」（同 build/icon.svg，1024 坐标缩小放进屏幕中心 (62, 53)）。 */}
       <rect x="6" y="14" width="112" height="78" rx="16" fill={`url(#${pc})`} />
       <rect x="48" y="96" width="28" height="6" rx="3" fill={`url(#${pc})`} opacity=".55" />
       <g transform="translate(32.3 23.3) scale(.058)" fill="#fff">
-        <g transform="translate(-27 -26)">
-          <rect x="312" y="272" width="96" height="380" rx="48" />
-          <circle cx="360" cy="756" r="48" />
-          <path d="M468 320 H500 A218 218 0 0 1 500 756 H468" fill="none" stroke="#fff" strokeWidth="96" strokeLinejoin="round" />
-        </g>
+        <circle cx="320" cy="304" r="48" fill="#fff" />
+        <path
+          d="M488 304 H704 L320 720 H704"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="96"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </g>
       {state === 'broken' ? (
         <g>

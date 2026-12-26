@@ -224,7 +224,7 @@ function ensureWindow(): BrowserWindow {
     minHeight: 360,
     show: false,
     skipTaskbar: true,
-    title: isEn() ? 'Deva Browser' : 'Deva 浏览器',
+    title: isEn() ? 'Zephyr Browser' : 'Zephyr 浏览器',
     icon: getAppIcon(),
     backgroundColor: dark ? '#252528' : '#f7f7f8',
     titleBarStyle: 'hidden',

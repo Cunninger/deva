@@ -6,7 +6,7 @@ const EN = /^en\b/i.test(navigator.language)
 
 const STR = {
   // 通用
-  appName: ['Deva', 'Deva'],
+  appName: ['Zephyr', 'Zephyr'],
   phone: ['手机', 'Phone'],
   timeout: ['操作超时，请重试。', 'Timed out, please try again.'],
   notConnected: ['还没连上电脑。', 'Not connected to the computer.'],
@@ -23,7 +23,7 @@ const STR = {
   stepSecure: ['建立加密连接', 'Set up encryption'],
   stepSync: ['同步对话', 'Sync chats'],
   offlineTitle: ['{pc}不在线', '{pc} is offline'],
-  offlineHintNoCache: ['电脑开机并打开 Deva 后自动恢复。', 'Reconnects once Deva is running on the computer.'],
+  offlineHintNoCache: ['电脑开机并打开 Zephyr 后自动恢复。', 'Reconnects once Zephyr is running on the computer.'],
   offlineShort: ['不在线', 'Offline'],
   // 标题后面的连接状态（onboard.tsx LinkStatus）与抽屉里的同步时间
   pcOffline: ['电脑不在线', 'Computer offline'],
@@ -31,10 +31,10 @@ const STR = {
   syncedAt: ['{t} 同步', 'synced {t}'],
   thisComputer: ['电脑', 'Computer'],
   // 首次 / 失效
-  welcomeTitle: ['连接到电脑上的 Deva', 'Connect to Deva on your computer'],
+  welcomeTitle: ['连接到电脑上的 Zephyr', 'Connect to Zephyr on your computer'],
   // 初始页的三步（「」里的词加粗）。
-  guide1: ['打开电脑上的 Deva，点左下角的「手机」', 'Open Deva on your computer and click Phone at the bottom left'],
-  guide2: ['点 +，添加「Deva 手机版」', 'Click + and add Deva Mobile'],
+  guide1: ['打开电脑上的 Zephyr，点左下角的「手机」', 'Open Zephyr on your computer and click Phone at the bottom left'],
+  guide2: ['点 +，添加「Zephyr 手机版」', 'Click + and add Zephyr Mobile'],
   guide3: ['用这台手机扫描出现的二维码', 'Scan the QR code that appears with this phone'],
   // 这个页面调不了相机（局域网地址不是 https、浏览器不支持）：没有「扫码连接」按钮，写明用什么扫。
   guide3Sys: ['用手机的「相机」或浏览器的「扫一扫」扫描出现的二维码', 'Scan the QR code that appears with your phone’s camera app or your browser’s scanner'],
@@ -42,17 +42,17 @@ const STR = {
   e2eNote: ['端到端加密，只有你的手机和电脑能看到对话内容', 'End-to-end encrypted: only your phone and computer can read your chats'],
   connectingTo: ['正在连接 {pc}', 'Connecting to {pc}'],
   expiredTitle: ['二维码已失效', 'This QR code has expired'],
-  expiredLead: ['每个二维码只能用一次，2 分钟后会自动换新。请在电脑 Deva 的「手机」里扫描最新的二维码。', 'Each QR code works once and refreshes every 2 minutes. Scan the latest one under Phone in Deva on your computer.'],
+  expiredLead: ['每个二维码只能用一次，2 分钟后会自动换新。请在电脑 Zephyr 的「手机」里扫描最新的二维码。', 'Each QR code works once and refreshes every 2 minutes. Scan the latest one under Phone in Zephyr on your computer.'],
   continueWith: ['继续使用「{pc}」', 'Continue with “{pc}”'],
   removedTitle: ['这台手机已断开', 'This phone was disconnected'],
-  removedLead: ['电脑上已移除这台手机。要继续使用，请在电脑 Deva 的「手机」里重新扫码。', 'This phone was removed on the computer. To keep using Deva, scan the QR code again under Phone in Deva.'],
+  removedLead: ['电脑上已移除这台手机。要继续使用，请在电脑 Zephyr 的「手机」里重新扫码。', 'This phone was removed on the computer. To keep using Zephyr, scan the QR code again under Phone in Zephyr.'],
   versionTitle: ['需要更新', 'Update needed'],
   scanNow: ['扫码连接', 'Scan to connect'],
   // 首页
   allChats: ['全部对话', 'All chats'],
   tasks: ['定时任务', 'Scheduled tasks'],
   // 定时任务（任务列表与详情；用词同电脑端「定时任务」页）
-  tasksEmpty: ['还没有定时任务。可以在对话里让 Deva 帮你创建。', 'No scheduled tasks yet. Ask Deva in a chat to create one.'],
+  tasksEmpty: ['还没有定时任务。可以在对话里让 Zephyr 帮你创建。', 'No scheduled tasks yet. Ask Zephyr in a chat to create one.'],
   taskGone: ['这个定时任务已被删除。', 'This scheduled task was deleted.'],
   task_active: ['进行中', 'Active'],
   task_paused: ['已暂停', 'Paused'],
@@ -97,8 +97,8 @@ const STR = {
   me: ['我：', 'Me: '],
   busy: ['处理中', 'Working'],
   // 添加到主屏幕 / 通知
-  installTitle: ['把 Deva 添加到主屏幕', 'Add Deva to your home screen'],
-  installLead: ['像 App 一样全屏打开，回复完成、需要你决定时能收到通知。', 'Open it full screen like an app, and get notified when replies are done or Deva needs you.'],
+  installTitle: ['把 Zephyr 添加到主屏幕', 'Add Zephyr to your home screen'],
+  installLead: ['像 App 一样全屏打开，回复完成、需要你决定时能收到通知。', 'Open it full screen like an app, and get notified when replies are done or Zephyr needs you.'],
   installHow: ['怎么添加', 'Show me how'],
   installAdd: ['添加', 'Add'],
   installSheetTitle: ['添加到主屏幕', 'Add to Home Screen'],
@@ -107,15 +107,15 @@ const STR = {
   installIosShare: ['分享', 'Share'],
   installIos2: ['选择', 'Choose'],
   installIosAdd: ['添加到主屏幕', 'Add to Home Screen'],
-  installIos3: ['以后从主屏幕的 Deva 打开', 'Open Deva from your home screen from now on'],
+  installIos3: ['以后从主屏幕的 Zephyr 打开', 'Open Zephyr from your home screen from now on'],
   installNote: ['添加后无需再扫码。', 'No need to scan again after adding.'],
   installAndroid: ['点浏览器菜单，选择「添加到主屏幕」或「安装应用」。', 'Open the browser menu and choose “Add to Home screen” or “Install app”.'],
   notifyTitle: ['需要时提醒你', 'Get notified when it matters'],
-  notifyLead: ['回复完成、或者 Deva 停下来等你决定时，发通知给你。不推送其他内容。', 'We’ll notify you when a reply is done or Deva is waiting for you. Nothing else.'],
+  notifyLead: ['回复完成、或者 Zephyr 停下来等你决定时，发通知给你。不推送其他内容。', 'We’ll notify you when a reply is done or Zephyr is waiting for you. Nothing else.'],
   notifyAllow: ['允许通知', 'Allow notifications'],
   notifyNotNow: ['暂不', 'Not now'],
-  notifyDenied: ['通知已被系统拒绝，请在系统设置里允许 Deva 发通知。', 'Notifications are blocked. Allow them for Deva in system settings.'],
-  notifyNeedInstall: ['添加到主屏幕后才能开启通知。', 'Add Deva to your home screen to turn on notifications.'],
+  notifyDenied: ['通知已被系统拒绝，请在系统设置里允许 Zephyr 发通知。', 'Notifications are blocked. Allow them for Zephyr in system settings.'],
+  notifyNeedInstall: ['添加到主屏幕后才能开启通知。', 'Add Zephyr to your home screen to turn on notifications.'],
   notifyNeedHttps: ['仅局域网连接时浏览器不支持通知。', 'Notifications aren’t available on a local-network connection.'],
   notifyUnsupported: ['这个浏览器不支持通知。', 'This browser doesn’t support notifications.'],
   // 对话页
@@ -208,13 +208,13 @@ const STR = {
   removePcTitle: ['删除「{pc}」', 'Remove “{pc}”'],
   connected: ['已连接', 'Connected'],
   addComputer: ['添加另一台电脑', 'Add another computer'],
-  addComputerHint: ['在那台电脑的 Deva 里扫码', 'Scan the QR code in Deva on that computer'],
+  addComputerHint: ['在那台电脑的 Zephyr 里扫码', 'Scan the QR code in Zephyr on that computer'],
   viaRelay: ['中转', 'Relay'],
   viaLan: ['局域网', 'Local network'],
   e2e: ['端到端加密', 'end-to-end encrypted'],
   remindDisplay: ['提醒与显示', 'Notifications & display'],
   notifications: ['通知', 'Notifications'],
-  notifyHint: ['回复完成、需要你决定时提醒', 'When replies are done or Deva needs you'],
+  notifyHint: ['回复完成、需要你决定时提醒', 'When replies are done or Zephyr needs you'],
   appearance: ['外观', 'Appearance'],
   themeSystem: ['跟随系统', 'System'],
   themeLight: ['浅色', 'Light'],
@@ -226,18 +226,18 @@ const STR = {
   thisPhone: ['这台手机', 'This phone'],
   shownAs: ['在电脑上显示为', 'Shown on the computer as'],
   renamePrompt: ['在电脑上显示的名字', 'Name shown on the computer'],
-  renameHint: ['电脑 Deva 的「手机」里用这个名字区分你的设备。', 'Deva on your computer lists your devices under Phone by this name.'],
+  renameHint: ['电脑 Zephyr 的「手机」里用这个名字区分你的设备。', 'Zephyr on your computer lists your devices under Phone by this name.'],
   save: ['保存', 'Save'],
   disconnect: ['断开这台手机', 'Disconnect this phone'],
   disconnectHint: ['断开后需要在电脑上重新扫码', 'You’ll need to scan again to reconnect'],
-  disconnectConfirm: ['断开后，这台手机将不能再使用「{pc}」上的 Deva，要再用需要重新扫码。', 'This phone will no longer be able to use Deva on “{pc}”. You’ll need to scan again to reconnect.'],
+  disconnectConfirm: ['断开后，这台手机将不能再使用「{pc}」上的 Zephyr，要再用需要重新扫码。', 'This phone will no longer be able to use Zephyr on “{pc}”. You’ll need to scan again to reconnect.'],
   disconnectOk: ['断开', 'Disconnect'],
-  version: ['Deva 手机版 · 协议 v{v}', 'Deva mobile · protocol v{v}'],
+  version: ['Zephyr 手机版 · 协议 v{v}', 'Zephyr mobile · protocol v{v}'],
   // 扫码
   scanTitle: ['扫描电脑上的二维码', 'Scan the QR code on your computer'],
-  scanHint: ['在电脑 Deva 左下角的「手机」里找到二维码', 'Find it under Phone at the bottom left of Deva on your computer'],
+  scanHint: ['在电脑 Zephyr 左下角的「手机」里找到二维码', 'Find it under Phone at the bottom left of Zephyr on your computer'],
   scanNoCamera: ['无法使用相机。请允许访问相机，或用系统相机扫码。', 'Can’t use the camera. Allow camera access, or scan with the system camera app.'],
-  scanWrong: ['这不是 Deva 的二维码。', 'That isn’t a Deva QR code.']
+  scanWrong: ['这不是 Zephyr 的二维码。', 'That isn’t a Zephyr QR code.']
 } as const
 
 export type StrKey = keyof typeof STR

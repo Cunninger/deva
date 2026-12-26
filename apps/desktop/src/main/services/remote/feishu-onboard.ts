@@ -10,8 +10,8 @@ import * as lark from '@larksuiteoapi/node-sdk'
 
 /** 确认页预填的应用信息（用户仍可在页面上修改）。{user} 由飞书替换为扫码人的名字。 */
 const APP_PRESET = {
-  name: '{user}的 Deva',
-  desc: '在飞书里和电脑上的 Deva 对话：查看回复、审批计划、接收定时任务结果。'
+  name: '{user}的 Zephyr',
+  desc: '在飞书里和电脑上的 Zephyr 对话：查看回复、审批计划、接收定时任务结果。'
 }
 
 /**
