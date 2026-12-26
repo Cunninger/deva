@@ -1028,3 +1028,5 @@ export function registerGitIpc(): void {
     return true
   })
 }
+
+export { runGitRaw, parsePorcelainV2, parseUnifiedDiff, diffUntracked, looksBinary }

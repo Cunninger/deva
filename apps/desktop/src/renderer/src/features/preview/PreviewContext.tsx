@@ -16,7 +16,7 @@ import type { PreviewKind } from '../../../../shared/preview'
  * 无需向 >800 行的 ChatFirstShell / Conversation / blocks 层层穿透回调。
  */
 
-export type RightDockTab = 'preview' | 'sidechat'
+export type RightDockTab = 'changes' | 'preview' | 'sidechat'
 
 export type PreviewTarget =
   | {
@@ -41,12 +41,16 @@ export type PreviewTarget =
 export interface SessionPreviewState {
   open: boolean
   target: PreviewTarget | null
+  changesOpen: boolean
+  focusedChangeRel: string | null
   activeTab: RightDockTab
 }
 
 const EMPTY_PREVIEW_STATE: SessionPreviewState = {
   open: false,
   target: null,
+  changesOpen: false,
+  focusedChangeRel: null,
   activeTab: 'preview'
 }
 
@@ -55,6 +59,9 @@ export interface PreviewController {
   state: SessionPreviewState
   openPreview: (target: PreviewTarget) => void
   closePreview: () => void
+  openChanges: (focusRel?: string | null) => void
+  closeChanges: () => void
+  toggleChanges: () => void
   setRightTab: (tab: RightDockTab) => void
   notifySideChatOpened: () => void
 }
@@ -87,14 +94,18 @@ export function PreviewProvider({
     (target: PreviewTarget) => {
       const sid = target.sessionId || currentSessionId
       if (!sid) return
-      setBySession((prev) => ({
-        ...prev,
-        [sid]: {
-          open: true,
-          target,
-          activeTab: 'preview'
+      setBySession((prev) => {
+        const cur = prev[sid] ?? EMPTY_PREVIEW_STATE
+        return {
+          ...prev,
+          [sid]: {
+            ...cur,
+            open: true,
+            target,
+            activeTab: 'preview'
+          }
         }
-      }))
+      })
     },
     [currentSessionId]
   )
@@ -109,7 +120,69 @@ export function PreviewProvider({
         [currentSessionId]: {
           ...cur,
           open: false,
-          activeTab: 'sidechat'
+          activeTab: cur.changesOpen ? 'changes' : 'sidechat'
+        }
+      }
+    })
+  }, [currentSessionId])
+
+  const openChanges = useCallback(
+    (focusRel: string | null = null) => {
+      if (!currentSessionId) return
+      setBySession((prev) => {
+        const cur = prev[currentSessionId] ?? EMPTY_PREVIEW_STATE
+        return {
+          ...prev,
+          [currentSessionId]: {
+            ...cur,
+            changesOpen: true,
+            focusedChangeRel: focusRel,
+            activeTab: 'changes'
+          }
+        }
+      })
+    },
+    [currentSessionId]
+  )
+
+  const closeChanges = useCallback(() => {
+    if (!currentSessionId) return
+    setBySession((prev) => {
+      const cur = prev[currentSessionId]
+      if (!cur || !cur.changesOpen) return prev
+      return {
+        ...prev,
+        [currentSessionId]: {
+          ...cur,
+          changesOpen: false,
+          focusedChangeRel: null,
+          activeTab: cur.open && cur.target !== null ? 'preview' : 'sidechat'
+        }
+      }
+    })
+  }, [currentSessionId])
+
+  const toggleChanges = useCallback(() => {
+    if (!currentSessionId) return
+    setBySession((prev) => {
+      const cur = prev[currentSessionId] ?? EMPTY_PREVIEW_STATE
+      if (cur.changesOpen && cur.activeTab === 'changes') {
+        return {
+          ...prev,
+          [currentSessionId]: {
+            ...cur,
+            changesOpen: false,
+            focusedChangeRel: null,
+            activeTab: cur.open && cur.target !== null ? 'preview' : 'sidechat'
+          }
+        }
+      }
+      return {
+        ...prev,
+        [currentSessionId]: {
+          ...cur,
+          changesOpen: true,
+          activeTab: 'changes'
         }
       }
     })
@@ -150,10 +223,23 @@ export function PreviewProvider({
       state,
       openPreview,
       closePreview,
+      openChanges,
+      closeChanges,
+      toggleChanges,
       setRightTab,
       notifySideChatOpened
     }),
-    [closePreview, currentSessionId, notifySideChatOpened, openPreview, setRightTab, state]
+    [
+      closeChanges,
+      closePreview,
+      currentSessionId,
+      notifySideChatOpened,
+      openChanges,
+      openPreview,
+      setRightTab,
+      state,
+      toggleChanges
+    ]
   )
 
   return <PreviewContext.Provider value={value}>{children}</PreviewContext.Provider>

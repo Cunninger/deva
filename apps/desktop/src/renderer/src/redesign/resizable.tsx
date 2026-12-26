@@ -17,16 +17,22 @@ export interface Layout {
   sideChatWidth?: number
   /** 右侧实时预览抽屉宽（px）；缺省 = PREVIEW_DEFAULT。 */
   previewWidth?: number
+  /** 会话列表分组方式：按工作区 / 按最近更新。 */
+  sessionGroup?: 'workspace' | 'recent'
+  /** 会话列表紧凑视图。 */
+  sessionCompact?: boolean
+  /** 会话列表层级展示分叉子会话。 */
+  sessionChildren?: boolean
 }
 
-export const SIDEBAR_DEFAULT = 300
+export const SIDEBAR_DEFAULT = 268
 export const SIDEBAR_MIN = 220
 export const SIDEBAR_MAX = 480
 /** 把对话页的会话列表往左拖到比这还窄（已低于下限、继续拖）就收起；收起后往右拖过它即拉出来。 */
 export const SIDEBAR_COLLAPSE_AT = 140
-/** 图标栏宽（经 --cf-rail-w 驱动 .cf-body 首列）；macOS 红绿灯可见时加宽到能放下整组按钮。 */
-export const ICONRAIL_W = 56
-export const ICONRAIL_W_MAC = 72
+/** 图标栏宽（经 --cf-rail-w 驱动 .cf-body 首列）：L 型外壳中红绿灯已在 38px 顶栏，统一 52px。 */
+export const ICONRAIL_W = 52
+export const ICONRAIL_W_MAC = 52
 /** 右侧主区至少留出的宽度：窗口窄时面板上限随之收缩，不把对话区挤没。 */
 const MAIN_MIN = 480
 

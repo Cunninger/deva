@@ -17,17 +17,16 @@ import { useI18n } from '../i18n/i18n'
 import { ContextRing } from './ContextRing'
 import { EffortPicker } from './EffortPicker'
 import { ModelMenu, type ModelGroup } from './ModelMenu'
-import { PermPicker } from './PermPicker'
 import { useContextUsage } from './context-usage'
 import './model-panel.css'
 
-type Menu = 'context' | 'model' | 'effort' | 'perm'
+type Menu = 'context' | 'model' | 'effort'
 
 export function ModelPanel(): React.JSX.Element {
   const { t } = useI18n()
   const { activeModel, providers, setActiveModel, activeEffort, setActiveEffort } = useModels()
   const { currentBinding, currentSessionId, sessions } = useChatState()
-  const { setSessionModel, setSessionEffort, setSessionPermMode } = useChatActions()
+  const { setSessionModel, setSessionEffort } = useChatActions()
   const [open, setOpen] = useState<Menu | null>(null)
   const toggle = (m: Menu): void => setOpen((o) => (o === m ? null : m))
 
@@ -69,9 +68,6 @@ export function ModelPanel(): React.JSX.Element {
   return (
     <div className="cf-mp">
       {open && <div className="model-pick__backdrop" onClick={() => setOpen(null)} />}
-      {hasUsage && usage && (
-        <ContextRing usage={usage} open={open === 'context'} onToggle={() => toggle('context')} />
-      )}
       <div className="model-pick">
         <button
           className={`chip cf-mp__model${open === 'model' ? ' is-open' : ''}`}
@@ -110,15 +106,9 @@ export function ModelPanel(): React.JSX.Element {
           setOpen(null)
         }}
       />
-      <PermPicker
-        current={currentBinding.effectivePermMode}
-        open={open === 'perm'}
-        onToggle={() => toggle('perm')}
-        onPick={(mode) => {
-          setSessionPermMode(mode)
-          setOpen(null)
-        }}
-      />
+      {hasUsage && usage && (
+        <ContextRing usage={usage} open={open === 'context'} onToggle={() => toggle('context')} />
+      )}
     </div>
   )
 }

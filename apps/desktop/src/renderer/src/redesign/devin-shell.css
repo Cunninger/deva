@@ -1,0 +1,271 @@
+/*
+ * Devin 式 L 型哑光灰底托 + 10px 圆角悬浮内容岛（.cf-island）外壳样式。
+ * 在 redesign.css 之后引入，以最少侵入方式覆盖外壳网格、图标轨与子页面标题栏。
+ */
+
+.cf-shell {
+  grid-template-rows: 38px minmax(0, 1fr);
+  background: var(--layout-ground);
+  --cf-main: 668px;
+}
+
+:root[data-chat-width='wide'] .cf-shell {
+  --cf-main: 860px;
+}
+
+:root[data-chat-width='wide'] .cf-composer .cf-composer__inner {
+  max-width: 916px;
+}
+
+/* 顶部 38px 窗口标签栏 */
+.cf-topbar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background: var(--layout-ground);
+  -webkit-app-region: drag;
+  user-select: none;
+  min-width: 0;
+}
+
+.has-traffic-lights .cf-topbar {
+  padding-left: 78px;
+}
+
+.cf-shell:not(.is-mac) .cf-topbar {
+  padding-right: 144px;
+}
+
+.cf-topbar__cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  -webkit-app-region: no-drag;
+}
+
+.cf-topbar__icon {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  flex: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.cf-topbar__icon:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-topbar__mode {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  padding: 0 4px 0 2px;
+  white-space: nowrap;
+  flex: none;
+}
+
+.cf-topbar__tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cf-topbar__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cf-topbar__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  max-width: 210px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.cf-topbar__tab:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-topbar__tab.is-active {
+  background: rgba(0, 0, 0, 0.075);
+  color: var(--fg);
+}
+
+:root[data-theme='dark'] .cf-topbar__tab.is-active {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.cf-topbar__tab.is-secondary {
+  padding-right: 5px;
+  cursor: default;
+}
+
+.cf-topbar__secicon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  opacity: 0.78;
+}
+
+.cf-topbar__tablabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-topbar__tabclose {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-subtle);
+  cursor: pointer;
+  flex: none;
+}
+
+.cf-topbar__tabclose:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-topbar__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--fg-subtle);
+  opacity: 0.55;
+}
+
+.cf-topbar__dot.is-streaming {
+  background: var(--success);
+  opacity: 1;
+}
+
+.cf-topbar__dot.is-attention {
+  background: var(--warning);
+  opacity: 1;
+}
+
+/* 主体行：52px 无边框图标轨 + 悬浮圆角内容岛 */
+.cf-body {
+  grid-template-columns: var(--cf-rail-w, 52px) minmax(0, 1fr);
+  background: var(--layout-ground);
+  transition: none;
+}
+
+.cf-iconrail,
+.has-traffic-lights .cf-iconrail {
+  padding: 6px 0 10px;
+  gap: 4px;
+  background: var(--layout-ground);
+  border-right: none;
+  -webkit-app-region: no-drag;
+}
+
+.cf-navbtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--fg-muted);
+}
+
+.cf-navbtn:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-navbtn.is-active {
+  background: rgba(0, 0, 0, 0.075);
+  color: var(--fg);
+}
+
+:root[data-theme='dark'] .cf-navbtn.is-active {
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--fg);
+}
+
+.cf-navbtn.is-active::before {
+  display: none;
+}
+
+.cf-iconrail__me {
+  margin: 4px 0 0;
+  padding: 0;
+  border-radius: 999px;
+}
+
+/* 10px 圆角悬浮白纸 / 纯碳黑内容岛 */
+.cf-island {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cf-side, 268px) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  margin: 0 6px 6px 0;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--island-border);
+  overflow: hidden;
+  transition: grid-template-columns 0.16s ease;
+}
+
+.cf-resizing-x .cf-island {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-island {
+    transition: none;
+  }
+}
+
+/* 内容岛内部不再需要为 Windows 原生窗口控件让出 140px（已由 .cf-topbar 承担） */
+.cf-island .cf-conv__head {
+  height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: no-drag;
+}
+
+.cf-shell:not(.is-mac) .cf-island .cf-sidechat__head,
+.cf-shell:not(.is-mac) .cf-island .cf-rightpane__head {
+  height: 42px;
+  padding-right: 12px;
+  -webkit-app-region: no-drag;
+}
+
+.cf-island .cf-dragbar {
+  height: 10px;
+  -webkit-app-region: no-drag;
+}

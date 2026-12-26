@@ -8,8 +8,10 @@
  *
  * 切换语义：只改当前对话（成员子会话单独切换后标记 permSet，不再被主对话覆盖）；全局默认在「设置 › 通用」修改。
  */
+import { useEffect, useState } from 'react'
 import { Check, ShieldAlert, ShieldCheck, Zap, type LucideIcon } from 'lucide-react'
 import type { PermMode } from '../../../shared/chat-protocol'
+import { useChatActions, useChatState } from '../store/chat'
 import { useI18n } from '../i18n/i18n'
 
 const MODES: readonly PermMode[] = ['ask', 'acceptEdits', 'auto']
@@ -73,6 +75,42 @@ export function PermPicker({
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** 置于输入框左侧作用域组的自包含权限贴片（窄屏保持 flex-shrink: 0 始终可见）。 */
+export function ComposerPermControl(): React.JSX.Element {
+  const { currentBinding, currentSessionId } = useChatState()
+  const { setSessionPermMode } = useChatActions()
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => setOpen(false), [currentSessionId])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpen(false)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [open])
+
+  return (
+    <div className="cf-bar-perm">
+      {open && <div className="model-pick__backdrop" onClick={() => setOpen(false)} />}
+      <PermPicker
+        current={currentBinding.effectivePermMode}
+        open={open}
+        onToggle={() => setOpen((v) => !v)}
+        onPick={(mode) => {
+          setSessionPermMode(mode)
+          setOpen(false)
+        }}
+      />
     </div>
   )
 }

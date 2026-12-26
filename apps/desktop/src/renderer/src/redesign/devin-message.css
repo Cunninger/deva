@@ -1,0 +1,94 @@
+/*
+ * 无外卡直排对话排版与右边缘回合刻度精修（devin-message.css）。
+ * 去掉左右 32px 外栏大头像：用户消息右对齐浅灰胶囊，助手/成员使用 22px 内联说话人头，正文享完整阅读宽度。
+ */
+
+.cf-msgs__inner {
+  gap: 22px;
+  padding: 0 22px;
+}
+
+.cf-msg {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.cf-msg__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+
+.cf-msg__speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cf-msg__speaker .cf-msg__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* 用户消息：右对齐中性浅灰胶囊（无右侧头像） */
+.cf-msg.is-user {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cf-msg.is-user .cf-msg__body {
+  justify-self: end;
+  max-width: 82%;
+}
+
+.cf-msg.is-user .cf-msg__text {
+  background: var(--chat-user-bubble);
+  padding: 8px 14px;
+  border-radius: 16px;
+  color: var(--fg);
+  font-size: calc(13.5px * var(--cs, 1));
+  line-height: 1.58;
+}
+
+/* 助手正文排版：对齐 Devin 舒适阅读节奏 */
+.cf-msg .msg__text {
+  font-size: calc(13.5px * var(--cs, 1));
+  line-height: 1.68;
+  color: var(--fg);
+}
+
+.cf-msg .msg__text h1,
+.cf-msg .msg__text h2,
+.cf-msg .msg__text h3 {
+  letter-spacing: -0.015em;
+}
+
+/* 底部工作状态行：不再跳过 32px 头像列，与无外栏正文左缘对齐 */
+.cf-status {
+  padding-left: 0;
+}
+
+/* 右边缘回合刻度：极细中性短线 + 实色当前位置胶囊 */
+.cf-toc {
+  right: 10px;
+}
+
+.cf-toc__dash {
+  width: 10px;
+  height: 1.5px;
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.cf-toc__item.is-active .cf-toc__dash {
+  width: 14px;
+  height: 2.5px;
+  background: var(--fg);
+}
+
+.cf-toc.is-open .cf-toc__list {
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}

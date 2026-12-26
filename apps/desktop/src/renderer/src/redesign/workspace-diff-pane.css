@@ -1,0 +1,321 @@
+/* 右侧只读变更与交付审阅面板（WorkspaceDiffPane.tsx） */
+.wdp {
+  background: var(--bg);
+}
+
+.wdp__head-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  -webkit-app-region: no-drag;
+}
+
+.wdp__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+  -webkit-app-region: no-drag;
+}
+
+.wdp__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: 12px;
+  color: var(--fg-muted);
+  flex: none;
+}
+
+.wdp__summary-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wdp__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wdp__stat-add {
+  color: var(--diff-add-fg);
+}
+
+.wdp__stat-del {
+  color: var(--diff-del-fg);
+}
+
+.wdp__note {
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--fg-subtle);
+  background: var(--bg);
+  flex: none;
+}
+
+.wdp__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wdp__empty {
+  margin: 40px auto;
+  max-width: 240px;
+  text-align: center;
+  color: var(--fg-subtle);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.wdp__card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  flex: none;
+}
+
+.wdp__card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.wdp__card-head:hover {
+  background: var(--bg-hover);
+}
+
+.wdp__caret {
+  flex: none;
+  color: var(--fg-subtle);
+}
+
+.wdp__letter {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-inset);
+  color: var(--fg-muted);
+}
+
+.wdp__letter.is-add {
+  background: var(--diff-add-bg);
+  color: var(--diff-add-fg);
+}
+
+.wdp__letter.is-del {
+  background: var(--diff-del-bg);
+  color: var(--diff-del-fg);
+}
+
+.wdp__letter.is-warn {
+  background: rgba(245, 142, 58, 0.14);
+  color: var(--warning);
+}
+
+.wdp__file {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.wdp__name {
+  color: var(--fg);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wdp__dir {
+  color: var(--fg-subtle);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.wdp__bin {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-inset);
+}
+
+.wdp__diff {
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  background: var(--bg-inset);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.wdp__loading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  color: var(--fg-subtle);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.wdp__row {
+  display: grid;
+  grid-template-columns: 38px 38px 16px minmax(0, 1fr);
+  min-width: max-content;
+  padding-right: 12px;
+  color: var(--fg);
+}
+
+.wdp__row.is-hunk {
+  display: block;
+  padding: 4px 10px;
+  background: var(--bg-panel);
+  color: var(--fg-subtle);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.wdp__row.is-hunk:first-child {
+  border-top: 0;
+}
+
+.wdp__row.is-add {
+  background: var(--diff-add-bg);
+  color: var(--diff-add-fg);
+}
+
+.wdp__row.is-del {
+  background: var(--diff-del-bg);
+  color: var(--diff-del-fg);
+}
+
+.wdp__ln {
+  padding: 0 6px;
+  text-align: right;
+  color: var(--fg-subtle);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.wdp__sign {
+  text-align: center;
+  user-select: none;
+  opacity: 0.85;
+}
+
+.wdp__text {
+  white-space: pre;
+}
+
+/* 非 Git 交付物列表 */
+.wdp__deliv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+}
+
+.wdp__deliv-icon {
+  flex: none;
+  color: var(--fg-muted);
+  display: inline-flex;
+}
+
+.wdp__deliv-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.wdp__deliv-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wdp__deliv-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wdp__deliv-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.wdp__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.wdp__action:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}

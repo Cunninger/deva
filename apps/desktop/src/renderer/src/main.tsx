@@ -14,9 +14,11 @@ import { ChatProvider } from './store/chat'
 import { TasksProvider } from './store/tasks'
 import { ProfileProvider } from './store/profile'
 import { applyChatFontSize, readChatFontSize } from './theme/chatFontSize'
+import { applyChatWidth, readChatWidth } from './theme/chatWidth'
 
-// 文字大小须在首帧前生效，否则长对话会先按标准字号排一遍再跳
+// 文字大小与阅读宽度须在首帧前生效，否则长对话会先按默认排版一遍再跳
 applyChatFontSize(readChatFontSize())
+applyChatWidth(readChatWidth())
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

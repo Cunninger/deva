@@ -24,6 +24,7 @@ import {
   groupBlocks,
   splitProcess
 } from '../features/chat/blocks'
+import './devin-message.css'
 import { fill, Avatar } from './shell-common'
 import { AssistantActionBar } from './ForkWidgets'
 import { TaskSpeakerFace, HandoffNotice } from './TaskBar'
@@ -423,7 +424,10 @@ export const ConvMessage = memo(function ConvMessage({
         <Avatar persona={taskOwner} size={32} />
         <div className="cf-msg__body">
           <div className="cf-msg__head">
-            <span className="cf-msg__name">{from}</span>
+            <span className="cf-msg__speaker">
+              <Avatar persona={taskOwner} size={22} />
+              <span className="cf-msg__name">{from}</span>
+            </span>
             <span className="cf-msg__meta">
               {t('cf.member.taskFrom')}
               {task.title ? ` · ${task.title}` : ''}
@@ -487,7 +491,6 @@ export const ConvMessage = memo(function ConvMessage({
           )}
           {text && <UserText text={text} />}
         </div>
-        <Avatar user size={32} />
       </div>
     )
   }
@@ -535,13 +538,17 @@ export const ConvMessage = memo(function ConvMessage({
         />
       )
     ) : undefined
-  // 有工作过程时，角色名与折叠条同一行（「Deva › 已处理 … · N 步」）；没有时单独一行。
-  const name = <span className="cf-msg__name">{taskSpeaker ?? owner?.name ?? t('cf.assistant')}</span>
+  // 22px 紧凑说话人头部：有工作过程时与折叠条同一行；否则单独一行，释放整栏正文宽度。
+  const speakerLead = (
+    <span className="cf-msg__speaker">
+      {taskSpeaker ? <TaskSpeakerFace persona={taskPersona} size={22} /> : <Avatar persona={owner} size={22} />}
+      <span className="cf-msg__name">{taskSpeaker ?? owner?.name ?? t('cf.assistant')}</span>
+    </span>
+  )
   return (
     <div className="cf-msg" data-turn={dataTurn}>
-      {taskSpeaker ? <TaskSpeakerFace persona={taskPersona} size={32} /> : <Avatar persona={owner} size={32} />}
       <div className="cf-msg__body">
-        {!split && <div className="cf-msg__head">{name}</div>}
+        {!split && <div className="cf-msg__head">{speakerLead}</div>}
         <div
           className="msg__content"
           ref={contentRef}
@@ -566,7 +573,7 @@ export const ConvMessage = memo(function ConvMessage({
                 preview={preview}
                 open={processOpen}
                 onToggle={() => setProcessOpen((v) => !v)}
-                lead={name}
+                lead={speakerLead}
               >
                 {renderBlocks(split.process, true)}
               </ProcessFold>

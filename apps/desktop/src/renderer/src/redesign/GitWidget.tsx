@@ -37,6 +37,7 @@ import { useDialog } from '../components/DialogProvider'
 import { useToast, type ToastOptions } from '../components/ToastProvider'
 import { Modal } from '../components/Modal'
 import { basename } from './shell-common'
+import { emitGitWorkspaceChanged } from './git-events'
 import { type CtxEntry, ContextMenu } from './ContextMenu'
 
 /* ─────────────────────────── Git 快捷面板（IDEA 式点击浮出） ───────────────────────────
@@ -220,8 +221,10 @@ export function GitWidget({ root, streaming }: { root: string; streaming: boolea
     setOpBusy(true)
     try {
       const r = await fn()
-      if (r.ok) toast.show({ variant: 'success', message: okMsg })
-      else toast.show(gitErrorToast(t, r))
+      if (r.ok) {
+        toast.show({ variant: 'success', message: okMsg })
+        emitGitWorkspaceChanged(root)
+      } else toast.show(gitErrorToast(t, r))
     } catch {
       toast.show({ variant: 'error', message: gitReasonText(t, 'error') })
     } finally {
@@ -249,15 +252,18 @@ export function GitWidget({ root, streaming }: { root: string; streaming: boolea
     setOpBusy(true)
     try {
       const r = await window.deva.git.merge(root, ref)
-      if (r.ok) toast.show({ variant: 'success', message: fmt('cf.git.doneMerge', ref) })
-      else if (r.reason === 'conflict')
+      if (r.ok) {
+        toast.show({ variant: 'success', message: fmt('cf.git.doneMerge', ref) })
+        emitGitWorkspaceChanged(root)
+      } else if (r.reason === 'conflict') {
+        emitGitWorkspaceChanged(root)
         toast.show({
           variant: 'warning',
           title: t('cf.git.mergeConflictTitle'),
           message: t('cf.git.mergeConflictHint'),
           action: { label: t('cf.git.abortMerge'), onClick: () => void abortMerge(false) }
         })
-      else toast.show(gitErrorToast(t, r))
+      } else toast.show(gitErrorToast(t, r))
     } catch {
       toast.show({ variant: 'error', message: gitReasonText(t, 'error') })
     } finally {
@@ -505,6 +511,7 @@ export function GitWidget({ root, streaming }: { root: string; streaming: boolea
           onClose={() => setCommitOpen(false)}
           onDone={() => {
             setCommitOpen(false)
+            emitGitWorkspaceChanged(root)
             void refresh()
           }}
         />

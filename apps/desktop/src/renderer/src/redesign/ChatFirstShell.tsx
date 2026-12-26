@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BotsPane } from './BotsPane'
 // 关于页的应用图标：直接用安装包图标的源文件，图形只维护一份
 import './redesign.css'
+import './devin-shell.css'
+import { DevinTopBar } from './DevinTopBar'
 import type { Persona } from '../mock/extensions'
 import type { MemberMeta, TaskRecord } from '../../../preload'
 import {
@@ -617,12 +619,44 @@ export function ChatFirstShell(): React.JSX.Element {
     })()
   }
 
+  const currentMeta = useMemo(
+    () => sessions.find((s) => s.id === (memberOf ? memberOf.parent.id : currentSessionId)),
+    [sessions, memberOf, currentSessionId]
+  )
+  const topSessionTitle = currentMeta?.title || t('chat.untitled')
+  const topSessionState = sessionStates[memberOf ? memberOf.parent.id : currentSessionId]
+
   return (
     <div
       className={`cf-shell${IS_MAC ? ' is-mac' : ''}${trafficLights ? ' has-traffic-lights' : ''}`}
     >
-      {/* 无独立标题栏（微信式）：最小化/最大化/关闭用系统原生窗口控件叠加（titleBarOverlay），
-          此处不再自绘按钮，避免与原生按钮重影。拖拽交给图标栏与对话头。 */}
+      <DevinTopBar
+        railTab={railTab}
+        settingsOpen={settingsOpen}
+        listCollapsed={collapsed}
+        sessionTitle={topSessionTitle}
+        sessionStreaming={!!topSessionState?.streaming}
+        sessionAttention={!!topSessionState?.attention}
+        personaName={owner?.name ?? 'Deva'}
+        onToggleSidebar={() => {
+          if (settingsOpen) setSettingsOpen(false)
+          if (railTab !== 'chats') setRailTab('chats')
+          else setCollapsed(!listCollapsed)
+        }}
+        onSelectChatView={() => {
+          setSettingsOpen(false)
+          setRailTab('chats')
+        }}
+        onCloseSecondaryView={() => {
+          if (settingsOpen) setSettingsOpen(false)
+          else setRailTab('chats')
+        }}
+        onNewSession={() => {
+          setSettingsOpen(false)
+          if (owner?.id) startWith(owner.id)
+          else if (defaultPersonaId) startWith(defaultPersonaId)
+        }}
+      />
       <div
         className={`cf-body${collapsed && peek ? ' is-peeking' : ''}`}
         style={
@@ -633,42 +667,49 @@ export function ChatFirstShell(): React.JSX.Element {
           } as React.CSSProperties
         }
       >
-        {/* 面板右缘拖拽手柄（覆盖在分隔线上，绝对定位不占网格单元）；定时任务 tab 的列表列同宽同享。
-            对话页：往左拖过下限继续拖即收起（手柄随之卸下、这次拖动结束）。收起后不显示手柄：往外拖要拖够
-            距离才生效、中间没有跟手的反馈，展开交给「对话」图标 / Ctrl+B。 */}
-        {!collapsed && (
-          <ResizeHandle
-            axis="x"
-            value={sidebarShown}
-            title={t('cf.resizeSidebar')}
-            style={{ left: `calc(${railW}px + ${sidebarShown}px)` }}
-            onChange={(v) => {
-              if (railTab === 'chats' && v < SIDEBAR_COLLAPSE_AT) {
-                // 收起后手柄卸下、不再走 onCommit：拖到下限前改过的宽度在这里落盘。
-                saveLayout({ sidebarWidth: sidebarRef.current })
-                setCollapsed(true)
-                return
-              }
-              setSidebarW(clampSidebar(v, window.innerWidth, railW))
-            }}
-            onCommit={() => saveLayout({ sidebarWidth: sidebarRef.current })}
-            onReset={() => {
-              setSidebarW(SIDEBAR_DEFAULT)
-              saveLayout({ sidebarWidth: undefined })
-            }}
-          />
-        )}
         <IconRail
           tab={railTab}
-          // 点亮着的「对话」图标 = 收起 / 展开会话列表；点别的图标照常切页。
-          onTab={(tab) => (tab === 'chats' && railTab === 'chats' ? setCollapsed(!listCollapsed) : setRailTab(tab))}
+          settingsOpen={settingsOpen}
+          // 点亮着的「对话」图标 = 收起 / 展开会话列表；设置打开时先关闭设置并切页。
+          onTab={(tab) => {
+            if (settingsOpen) {
+              setSettingsOpen(false)
+              setRailTab(tab)
+              return
+            }
+            if (tab === 'chats' && railTab === 'chats') setCollapsed(!listCollapsed)
+            else setRailTab(tab)
+          }}
           listCollapsed={collapsed}
           onChatsHover={peekEnter}
           onChatsLeave={peekLeave}
           onOpenSettings={() => openSettings()}
           chatAlert={chatAlert}
         />
-        {railTab === 'bots' ? (
+        <div className="cf-island">
+          {/* 面板右缘拖拽手柄（覆盖在分隔线上，绝对定位不占网格单元） */}
+          {!collapsed && !settingsOpen && (
+            <ResizeHandle
+              axis="x"
+              value={sidebarShown}
+              title={t('cf.resizeSidebar')}
+              style={{ left: `${sidebarShown}px` }}
+              onChange={(v) => {
+                if (railTab === 'chats' && v < SIDEBAR_COLLAPSE_AT) {
+                  saveLayout({ sidebarWidth: sidebarRef.current })
+                  setCollapsed(true)
+                  return
+                }
+                setSidebarW(clampSidebar(v, window.innerWidth, railW))
+              }}
+              onCommit={() => saveLayout({ sidebarWidth: sidebarRef.current })}
+              onReset={() => {
+                setSidebarW(SIDEBAR_DEFAULT)
+                saveLayout({ sidebarWidth: undefined })
+              }}
+            />
+          )}
+          {railTab === 'bots' ? (
           // 「机器人」tab：同定时任务，占满列表列 + 右侧内容（机器人列表 + 详情）。
           <BotsPane />
         ) : railTab === 'tasks' ? (
@@ -807,10 +848,11 @@ export function ChatFirstShell(): React.JSX.Element {
             )}
           </>
         )}
+          {settingsOpen && <Settings initial={settingsInit} onClose={() => setSettingsOpen(false)} />}
+        </div>
       </div>
 
       {editor && <PersonaEditor initial={editor} onClose={() => setEditor(null)} />}
-      {settingsOpen && <Settings initial={settingsInit} onClose={() => setSettingsOpen(false)} />}
       {/* 从任务对话标题栏「编辑任务」打开的表单（同管理页）。不显示运行方式：这里是从某个对话进来的，改到别的对话后
           「返回」就会回到那个对话；运行方式到定时任务页里改。 */}
       {editTask && (

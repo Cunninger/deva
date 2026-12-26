@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ExternalLink,
   Eye,
+  FileDiff,
   Grid,
   Loader2,
   MessageSquareQuote,
@@ -40,6 +41,7 @@ import {
   saveLayout
 } from './resizable'
 import { SideChatPane, type SideChatController } from './SideChatPane'
+import { WorkspaceDiffPane } from './WorkspaceDiffPane'
 
 /**
  * 右侧共享槽位（RightSideDock）与轻量 Artifacts 实时预览抽屉（ArtifactPreviewPane）。
@@ -51,35 +53,35 @@ import { SideChatPane, type SideChatController } from './SideChatPane'
  */
 
 function RightDockTabs({
+  tabs,
   active,
   onSelect
 }: {
+  tabs: RightDockTab[]
   active: RightDockTab
   onSelect: (tab: RightDockTab) => void
 }): React.JSX.Element {
   const { t } = useI18n()
+  const meta: Record<RightDockTab, { icon: React.ReactNode; label: string }> = {
+    changes: { icon: <FileDiff size={13} />, label: t('preview.tabChanges') },
+    preview: { icon: <Eye size={13} />, label: t('preview.tabPreview') },
+    sidechat: { icon: <MessageSquareQuote size={13} />, label: t('preview.tabSideChat') }
+  }
   return (
     <div className="cf-rightpane__tabs" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active === 'preview'}
-        className={`cf-rightpane__tab${active === 'preview' ? ' is-active' : ''}`}
-        onClick={() => onSelect('preview')}
-      >
-        <Eye size={13} />
-        <span>{t('preview.tabPreview')}</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active === 'sidechat'}
-        className={`cf-rightpane__tab${active === 'sidechat' ? ' is-active' : ''}`}
-        onClick={() => onSelect('sidechat')}
-      >
-        <MessageSquareQuote size={13} />
-        <span>{t('preview.tabSideChat')}</span>
-      </button>
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={active === tab}
+          className={`cf-rightpane__tab${active === tab ? ' is-active' : ''}`}
+          onClick={() => onSelect(tab)}
+        >
+          {meta[tab].icon}
+          <span>{meta[tab].label}</span>
+        </button>
+      ))}
     </div>
   )
 }
@@ -96,7 +98,7 @@ export function RightSideDock({
   const preview = usePreview()
   const lastFocusNonceRef = useRef(sideChat.focusNonce)
 
-  // 用户通过划词悬浮条触发「在侧边聊天中提问」时，自动将共享右侧槽位切到侧边提问（不销毁已打开的预览）。
+  // 用户通过划词悬浮条触发「在侧边聊天中提问」时，自动将共享右侧槽位切到侧边提问（不销毁已打开的预览或变更审阅）。
   useEffect(() => {
     if (sideChat.focusNonce !== lastFocusNonceRef.current) {
       lastFocusNonceRef.current = sideChat.focusNonce
@@ -106,26 +108,39 @@ export function RightSideDock({
     }
   }, [preview, sideChat.focusNonce, sideChat.thread.open])
 
+  const changesOpen = preview.state.changesOpen
   const previewOpen = preview.state.open && preview.state.target !== null
   const sideChatOpen = sideChat.thread.open
 
-  if (!previewOpen && !sideChatOpen) return null
+  const availableTabs: RightDockTab[] = []
+  if (changesOpen) availableTabs.push('changes')
+  if (previewOpen) availableTabs.push('preview')
+  if (sideChatOpen) availableTabs.push('sidechat')
 
-  const bothOpen = previewOpen && sideChatOpen
-  const activeTab: RightDockTab = bothOpen
+  if (availableTabs.length === 0) return null
+
+  const activeTab: RightDockTab = availableTabs.includes(preview.state.activeTab)
     ? preview.state.activeTab
-    : previewOpen
-      ? 'preview'
-      : 'sidechat'
+    : availableTabs[0]
 
-  const switcher = bothOpen ? (
-    <RightDockTabs active={activeTab} onSelect={preview.setRightTab} />
-  ) : undefined
+  const switcher =
+    availableTabs.length >= 2 ? (
+      <RightDockTabs tabs={availableTabs} active={activeTab} onSelect={preview.setRightTab} />
+    ) : undefined
 
   const target = preview.state.target
 
   return (
     <>
+      {changesOpen && (
+        <WorkspaceDiffPane
+          viewportW={viewportW}
+          leftOccupied={leftOccupied}
+          headerLead={switcher}
+          hidden={activeTab !== 'changes'}
+          onClose={preview.closeChanges}
+        />
+      )}
       {previewOpen && target && (
         <ArtifactPreviewPane
           target={target}

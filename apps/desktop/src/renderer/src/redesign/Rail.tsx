@@ -54,6 +54,14 @@ import { ThreadForkBadge } from './ForkWidgets'
 import { useForkConversation } from './fork-chat'
 import { memberPersona } from './MemberBar'
 import { useDraftPreview } from './Composer'
+import {
+  DevinThreadRow,
+  SessionSearchCloseRow,
+  SessionSectionHeader,
+  SessionsHeader,
+  buildSessionDisplaySections,
+  useSessionViewPrefs
+} from './SessionListProps'
 
 /**
  * 花名册手动排序不再按名称（角色可改名 → 名称排序会跳位）：改由用户拖拽 / 置顶决定，顺序以 id 列表
@@ -83,6 +91,7 @@ export type RailTab = 'chats' | 'roster' | 'tasks' | 'bots'
  */
 export function IconRail({
   tab,
+  settingsOpen = false,
   onTab,
   listCollapsed,
   onChatsHover,
@@ -91,6 +100,8 @@ export function IconRail({
   chatAlert
 }: {
   tab: RailTab
+  /** 设置页是否打开：打开时高亮底部齿轮并取消导航 tab 的高亮。 */
+  settingsOpen?: boolean
   /** 点亮着的「对话」图标也回调（由调用方切换会话列表的收起 / 展开）。 */
   onTab: (t: RailTab) => void
   /** 对话页的会话列表已收起：「对话」图标的提示改为「展开会话列表」，红点也显示在它上面。 */
@@ -104,11 +115,66 @@ export function IconRail({
 }): React.JSX.Element {
   const { t } = useI18n()
   const [profileOpen, setProfileOpen] = useState(false)
-  // 亮着的「对话」图标点了是收起 / 展开，提示写明，免得点了以为列表丢了。
   const chatsLabel =
-    tab !== 'chats' ? t('cf.tabChats') : listCollapsed ? t('cf.expandList') : t('cf.collapseList')
+    tab !== 'chats' || settingsOpen
+      ? t('cf.tabChats')
+      : listCollapsed
+        ? t('cf.expandList')
+        : t('cf.collapseList')
   return (
     <nav className="cf-iconrail">
+      <button
+        className={`cf-navbtn${!settingsOpen && tab === 'chats' ? ' is-active' : ''}`}
+        title={chatsLabel}
+        aria-label={chatsLabel}
+        aria-current={!settingsOpen && tab === 'chats'}
+        aria-expanded={!settingsOpen && tab === 'chats' ? !listCollapsed : undefined}
+        onClick={() => onTab('chats')}
+        onMouseEnter={onChatsHover}
+        onMouseLeave={onChatsLeave}
+      >
+        <MessageCircle size={18} />
+        {(tab !== 'chats' || settingsOpen || listCollapsed) && chatAlert && (
+          <span className="cf-navbtn__dot" aria-hidden="true" />
+        )}
+      </button>
+      <button
+        className={`cf-navbtn${!settingsOpen && tab === 'roster' ? ' is-active' : ''}`}
+        title={t('cf.tabRoster')}
+        aria-label={t('cf.tabRoster')}
+        aria-current={!settingsOpen && tab === 'roster'}
+        onClick={() => onTab('roster')}
+      >
+        <Users size={18} />
+      </button>
+      <button
+        className={`cf-navbtn${!settingsOpen && tab === 'tasks' ? ' is-active' : ''}`}
+        title={t('cf.tabTasks')}
+        aria-label={t('cf.tabTasks')}
+        aria-current={!settingsOpen && tab === 'tasks'}
+        onClick={() => onTab('tasks')}
+      >
+        <AlarmClock size={18} />
+      </button>
+      <button
+        className={`cf-navbtn${!settingsOpen && tab === 'bots' ? ' is-active' : ''}`}
+        title={t('bots.title')}
+        aria-label={t('bots.title')}
+        aria-current={!settingsOpen && tab === 'bots'}
+        onClick={() => onTab('bots')}
+      >
+        <Smartphone size={18} />
+      </button>
+      <div className="cf-spacer" />
+      <button
+        className={`cf-navbtn${settingsOpen ? ' is-active' : ''}`}
+        title={t('cf.settings')}
+        aria-label={t('cf.settings')}
+        aria-current={settingsOpen}
+        onClick={onOpenSettings}
+      >
+        <Cog size={18} />
+      </button>
       <button
         type="button"
         className="cf-iconrail__me"
@@ -116,61 +182,9 @@ export function IconRail({
         aria-label={t('cf.profile.open')}
         onClick={() => setProfileOpen(true)}
       >
-        <Avatar user size={34} />
+        <Avatar user size={26} />
       </button>
       {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
-      <button
-        className={`cf-navbtn${tab === 'chats' ? ' is-active' : ''}`}
-        title={chatsLabel}
-        aria-label={chatsLabel}
-        aria-current={tab === 'chats'}
-        aria-expanded={tab === 'chats' ? !listCollapsed : undefined}
-        onClick={() => onTab('chats')}
-        onMouseEnter={onChatsHover}
-        onMouseLeave={onChatsLeave}
-      >
-        <MessageCircle size={20} />
-        {/* 看不到会话列表时（不在对话页，或列表已收起），在导航按钮上提示其他对话的动静。 */}
-        {(tab !== 'chats' || listCollapsed) && chatAlert && (
-          <span className="cf-navbtn__dot" aria-hidden="true" />
-        )}
-      </button>
-      <button
-        className={`cf-navbtn${tab === 'roster' ? ' is-active' : ''}`}
-        title={t('cf.tabRoster')}
-        aria-label={t('cf.tabRoster')}
-        aria-current={tab === 'roster'}
-        onClick={() => onTab('roster')}
-      >
-        <Users size={20} />
-      </button>
-      <button
-        className={`cf-navbtn${tab === 'tasks' ? ' is-active' : ''}`}
-        title={t('cf.tabTasks')}
-        aria-label={t('cf.tabTasks')}
-        aria-current={tab === 'tasks'}
-        onClick={() => onTab('tasks')}
-      >
-        <AlarmClock size={20} />
-      </button>
-      <div className="cf-spacer" />
-      <button
-        className={`cf-navbtn${tab === 'bots' ? ' is-active' : ''}`}
-        title={t('bots.title')}
-        aria-label={t('bots.title')}
-        aria-current={tab === 'bots'}
-        onClick={() => onTab('bots')}
-      >
-        <Smartphone size={20} />
-      </button>
-      <button
-        className="cf-navbtn"
-        title={t('cf.settings')}
-        aria-label={t('cf.settings')}
-        onClick={onOpenSettings}
-      >
-        <Cog size={20} />
-      </button>
     </nav>
   )
 }
@@ -293,6 +307,10 @@ export function Rail({
   const [filterOpen, setFilterOpen] = useState(false)
   // 已归档对话：从「新建对话」浮层底部进入，在列表这一栏里列出，顶部「←」返回。已归档的不进列表、搜索与筛选。
   const [archiveView, setArchiveView] = useState(false)
+  // Devin 式会话列表偏好（按工作区 / 最近、紧凑视图、层级展示分叉子会话）与待处理收件箱筛选。
+  const viewPrefs = useSessionViewPrefs()
+  const [attentionOnly, setAttentionOnly] = useState(false)
+  const [chatSearchOpen, setChatSearchOpen] = useState(false)
   // 右键归档的次数：每归档一次加一，NewChatMenu 据此在 + 右上角短暂亮一枚归档角标，提示去这里找回。
   const [archiveHint, setArchiveHint] = useState(0)
   // 各对话在内置浏览器里开着几个网页（对话行上打地球徽标）；整栏订阅一次，不让每行各自监听
@@ -445,11 +463,16 @@ export function Rail({
   ].filter(Boolean)
   // 归一化后的检索词（去空白 + 小写）；空则视为不过滤。
   const q = query.trim().toLowerCase()
-  // 消息列表按最近更新降序，先按筛选条件，再按检索词过滤（标题 + 所属角色名 + 挂载的文件夹名，均大小写不敏感）。
+  const attentionCount = useMemo(
+    () => liveSessions.filter((s) => !!sessionStates[s.id]?.attention).length,
+    [liveSessions, sessionStates]
+  )
+  // 消息列表按最近更新降序，先按筛选条件、待处理开关，再按检索词过滤。
   const ordered = useMemo(() => {
     const sorted = [...liveSessions]
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .filter((s) => passRoles(s, roleIds) && passFolders(s, folderKeys))
+      .filter((s) => !attentionOnly || !!sessionStates[s.id]?.attention)
     if (!q) return sorted
     return sorted.filter((s) => {
       const owner = personas.find((p) => p.id === s.personaId)
@@ -459,7 +482,15 @@ export function Rail({
         (s.focusRoot ? basename(s.focusRoot).toLowerCase().includes(q) : false)
       )
     })
-  }, [liveSessions, personas, q, roleIds, folderKeys])
+  }, [liveSessions, personas, q, roleIds, folderKeys, attentionOnly, sessionStates])
+  const sessionSections = useMemo(
+    () => buildSessionDisplaySections(ordered, viewPrefs, currentSessionId, t('cf.props.recent')),
+    [ordered, viewPrefs, currentSessionId, t]
+  )
+  const defaultPersona = useMemo(
+    () => personas.find((p) => p.id === DEFAULT_PERSONA_ID) ?? personas[0],
+    [personas]
+  )
   // 角色列表按检索词过滤（角色名 + 简介，均大小写不敏感）；空词返回全部。
   const shownPersonas = useMemo(() => {
     if (!q) return personas
@@ -592,6 +623,52 @@ export function Rail({
       {/* 顶部：搜索占满整行；消息 tab 并排「新建对话」入口（悬停出角色列表），角色 tab 并排「添加角色」入口（悬停/点击出二选一弹层）。
           消息 tab 的搜索框最左是筛选按钮（代替放大镜）；选了条件后换成已选的角色头像（堆叠）与文件夹（多个时标数字），
           点它们同样打开筛选面板。 */}
+      {tab === 'chats' && !archiveView ? (
+        <>
+          <SessionsHeader
+            attentionCount={attentionCount}
+            attentionOnly={attentionOnly}
+            onToggleAttention={() => setAttentionOnly((v) => !v)}
+            searchOpen={chatSearchOpen || !!query}
+            onToggleSearch={() => {
+              if (chatSearchOpen) {
+                setChatSearchOpen(false)
+                setQuery('')
+              } else {
+                setChatSearchOpen(true)
+              }
+            }}
+            prefs={viewPrefs}
+            defaultPersonaName={defaultPersona?.name ?? ''}
+            onQuickNew={() => {
+              const pid = defaultPersona?.id
+              if (pid) startFresh(() => onStartPersona(pid))
+            }}
+            menuSlot={
+              <NewChatMenu
+                personas={personas}
+                archivedCount={archivedSessions.length}
+                archiveHint={archiveHint}
+                onStart={(id) => startFresh(() => onStartPersona(id))}
+                onOpenArchive={() => {
+                  setFilterOpen(false)
+                  setArchiveView(true)
+                }}
+              />
+            }
+          />
+          {(chatSearchOpen || !!query) && (
+            <SessionSearchCloseRow
+              value={query}
+              onChange={setQuery}
+              onClose={() => {
+                setQuery('')
+                setChatSearchOpen(false)
+              }}
+            />
+          )}
+        </>
+      ) : (
       <div className="cf-rail__top">
         {tab === 'chats' && archiveView ? (
           // 已归档对话：顶行换成「← 已归档对话 N」，返回即回到对话列表（搜索词与筛选原样保留）。
@@ -734,6 +811,7 @@ export function Rail({
           </div>
         )}
       </div>
+      )}
 
       {/* 角色 tab：角色为空只会是还没加载完（默认角色 Deva 删不掉），先留空，不落到「未找到匹配项」。 */}
       <div className="cf-list" ref={listRef}>
@@ -742,15 +820,67 @@ export function Rail({
         ) : tab === 'chats' ? (
           ordered.length === 0 ? (
             <div className="cf-empty">
-              {q || filters.length ? t('cf.searchNoResults') : t('chat.noSessions')}
-              {filters.length > 0 && (
-                <button className="cf-empty__action" onClick={clearFilters}>
+              {q || filters.length || attentionOnly ? t('cf.searchNoResults') : t('chat.noSessions')}
+              {(filters.length > 0 || attentionOnly) && (
+                <button
+                  className="cf-empty__action"
+                  onClick={() => {
+                    clearFilters()
+                    setAttentionOnly(false)
+                  }}
+                >
                   {t('cf.filterClear')}
                 </button>
               )}
             </div>
           ) : (
-            ordered.map(threadRow)
+            sessionSections.map((section) => (
+              <div key={section.key} className={viewPrefs.groupMode === 'workspace' ? 'cf-sgroup' : undefined}>
+                {viewPrefs.groupMode === 'workspace' && <SessionSectionHeader section={section} />}
+                {section.items.map(({ session: s, isChild, hiddenBranchCount }) => {
+                  const owner = personas.find((p) => p.id === s.personaId)
+                  const members = (s.members ?? [])
+                    .filter((m) => !m.removed)
+                    .map((m) => memberPersona(m, personas, owner))
+                    .filter((x): x is Persona => !!x)
+                  return (
+                    <DevinThreadRow
+                      key={s.id}
+                      session={s}
+                      owner={owner}
+                      memberFaces={members}
+                      state={sessionStates[s.id]}
+                      browserPages={browserPages[s.id] ?? 0}
+                      tasks={tasksBySession[s.id] ?? []}
+                      active={s.id === currentSessionId}
+                      isChild={isChild}
+                      compact={viewPrefs.compact}
+                      hiddenBranchCount={hiddenBranchCount}
+                      titleGenerating={titleGeneratingIds.has(s.id)}
+                      titleJustUpdated={titleJustUpdatedIds.has(s.id)}
+                      picked={select.active ? select.selected.has(s.id) : undefined}
+                      onClick={() => (select.active ? select.toggle(s.id) : onOpenThread(s.id))}
+                      onContext={(e) => {
+                        e.preventDefault()
+                        if (select.active) {
+                          if (!select.selected.has(s.id)) select.toggle(s.id)
+                          setMenu({ x: e.clientX, y: e.clientY, kind: 'select' })
+                          return
+                        }
+                        setMenu({
+                          x: e.clientX,
+                          y: e.clientY,
+                          kind: 'thread',
+                          id: s.id,
+                          title: s.title || '',
+                          archived: !!s.archived
+                        })
+                      }}
+                    />
+                  )
+                })}
+              </div>
+            ))
           )
         ) : personas.length === 0 ? null : shownPersonas.length === 0 ? (
           <div className="cf-empty">{t('cf.searchNoResults')}</div>

@@ -104,7 +104,7 @@ function Ring({ ratio }: { ratio: number }): React.JSX.Element {
       <circle className="cf-mp__ring-track" cx="8" cy="8" r={r} fill="none" strokeWidth="2" />
       {len > 0.01 && (
         <circle
-          className="cf-mp__ring-arc"
+          className={`cf-mp__ring-arc${ratio >= 0.55 ? ' is-high' : ''}`}
           cx="8"
           cy="8"
           r={r}

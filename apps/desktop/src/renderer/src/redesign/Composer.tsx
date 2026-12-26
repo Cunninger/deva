@@ -11,6 +11,7 @@ import {
   useSyncExternalStore
 } from 'react'
 import {
+  ArrowUp,
   ChevronDown,
   Clock,
   FolderPlus,
@@ -57,6 +58,9 @@ import { samePath, DEFAULT_PERSONA_ID, fill, AvatarStack, Avatar } from './shell
 import { GitWidget, WorkspaceMenu } from './GitWidget'
 import { leadingQuote, withQuote, quotePlain } from './ConvMessage'
 import { ModelPanel } from './ModelPanel'
+import { ComposerPermControl } from './PermPicker'
+import { ComposerChangesBar, useComposerChangesSummary } from './ComposerChangesBar'
+import './devin-composer.css'
 
 /**
  * 一次挑选返回的附件（与 preload PickedAttachment 结构一致）；拖入 / 粘贴的文件夹也放这里，kind 为 folder。
@@ -781,6 +785,19 @@ export const Composer = memo(function Composer({
     mentionFace
   })
 
+  const changesSummary = useComposerChangesSummary(sessionId, focusRoot, streaming)
+
+  // 工具栏 [/] 按钮：空输入时写入 / 唤起联想，已有草稿时不覆盖内容。
+  const triggerSlashButton = (): void => {
+    setSlashOff(false)
+    const cur = composer.getText()
+    if (!cur.trim()) {
+      composer.setText('/', true)
+      return
+    }
+    composer.focus()
+  }
+
   // 判定依据（技能启停、有无附件、可 @ 的名字、是否支持 /fork）变了而文本没变：重新识别一次要上色的片段。
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => composer.refreshToken(), [skills, noAtts, hasFork, mentionNames.join('\n')])
@@ -903,7 +920,9 @@ export const Composer = memo(function Composer({
           <BrowserCapsule sessionId={sessionId} />
           <InsertCapsule sessionId={sessionId} />
         </div>
-        <div className="cf-box">
+        <div className={`cf-devin-shell${changesSummary.visible ? ' has-tray' : ''}`}>
+          <ComposerChangesBar summary={changesSummary} sessionId={sessionId} />
+          <div className="cf-box">
           {/* 拖拽手柄压在输入框上边框：向上拖加高输入框。 */}
           <ResizeHandle
             axis="y"
@@ -958,74 +977,97 @@ export const Composer = memo(function Composer({
             {composer.empty && <div className="cf-draft__ph">{placeholder}</div>}
           </div>
           <div className="cf-box__bar">
-            <button
-              className="cf-iconbtn"
-              title={t('cf.attach')}
-              aria-label={t('cf.attach')}
-              onClick={() => void pickFiles()}
-            >
-              <Paperclip size={16} />
-            </button>
-            {mounted && focusRoot ? (
-              <span
-                ref={wsRef}
-                className="cf-wschip cf-wschip--mounted is-on"
-                onAnimationEnd={(e) => {
-                  if (e.target === e.currentTarget) e.currentTarget.classList.remove('is-flash')
-                }}
+            <div className="cf-bar-left">
+              <button
+                className="cf-iconbtn"
+                title={t('cf.attach')}
+                aria-label={t('cf.attach')}
+                onClick={() => void pickFiles()}
               >
-                <WorkspaceMenu root={focusRoot} />
-                <GitWidget root={focusRoot} streaming={streaming} />
-                <button
-                  type="button"
-                  className="cf-wschip__x"
-                  title={t('cf.unmountHint')}
-                  aria-label={t('cf.unmountHint')}
-                  onClick={() => onMount(null)}
-                >
-                  <X size={13} />
-                </button>
-              </span>
-            ) : (
+                <Plus size={16} />
+              </button>
               <button
                 type="button"
-                className="cf-wschip"
-                title={t('cf.mountHint')}
-                onClick={pickWorkspace}
+                className="cf-iconbtn cf-slashbtn"
+                title={t('cf.review.slashBtn')}
+                aria-label={t('cf.review.slashBtn')}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  triggerSlashButton()
+                }}
               >
-                <FolderPlus size={15} />
-                {t('cf.mountWorkspace')}
+                <span className="cf-slashbtn__key" aria-hidden="true">/</span>
               </button>
-            )}
+              <ComposerPermControl />
+              {mounted && focusRoot ? (
+                <span
+                  ref={wsRef}
+                  className="cf-wschip cf-wschip--mounted is-on"
+                  onAnimationEnd={(e) => {
+                    if (e.target === e.currentTarget) e.currentTarget.classList.remove('is-flash')
+                  }}
+                >
+                  <WorkspaceMenu root={focusRoot} />
+                  <GitWidget root={focusRoot} streaming={streaming} />
+                  <button
+                    type="button"
+                    className="cf-wschip__x"
+                    title={t('cf.unmountHint')}
+                    aria-label={t('cf.unmountHint')}
+                    onClick={() => onMount(null)}
+                  >
+                    <X size={13} />
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="cf-wschip"
+                  title={t('cf.mountHint')}
+                  onClick={pickWorkspace}
+                >
+                  <FolderPlus size={15} />
+                  {t('cf.mountWorkspace')}
+                </button>
+              )}
+            </div>
             <ModelPanel />
-            {/* 回合进行中只有一枚键：输入框有文字＝「发送」（插入当前轮），空＝「停止」（只放图标，与发送同宽不跳动）。
-                有文字时不出停止，要停先清空输入框。 */}
+            {/* 回合进行中只有一枚键：输入框有文字＝「发送」（插入当前轮），空＝「停止」（固定 28px 圆钮，两态零跳动）。 */}
             {streaming ? (
               canInsert ? (
                 <button
-                  className="cf-send"
+                  className="cf-send is-circle"
                   type="button"
                   title={t('cf.insert.hint').replace('{name}', name)}
+                  aria-label={t('cf.send')}
                   onClick={insertNow}
                 >
-                  {t('cf.send')}
+                  <ArrowUp size={15} strokeWidth={2.3} />
                 </button>
               ) : (
                 <button
-                  className="cf-send is-stop"
+                  className="cf-send is-stop is-circle"
                   type="button"
                   title={t('chat.stop')}
                   aria-label={t('chat.stop')}
                   onClick={stopTurn}
                 >
-                  <Square size={14} fill="currentColor" />
+                  <Square size={11} fill="currentColor" />
                 </button>
               )
             ) : (
-              <button className="cf-send" type="button" disabled={!canSend} onClick={submit}>
-                {t('cf.send')}
+              <button
+                className="cf-send is-circle"
+                type="button"
+                disabled={!canSend}
+                title={t('cf.send')}
+                aria-label={t('cf.send')}
+                onClick={submit}
+              >
+                <ArrowUp size={15} strokeWidth={2.3} />
               </button>
             )}
+          </div>
           </div>
         </div>
       </div>

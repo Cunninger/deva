@@ -1,15 +1,15 @@
 /*
- * 设计 token —— 所有颜色/间距/圆角均走语义变量，支撑明/暗主题与跟随系统。
+ * 设计 token —— 对齐本机 Devin.app v1.141.2 原厂 Light / Dark 语义色盘与排版。
  * 见 docs/modules/ui-theming-i18n.md #5 主题系统。
  * 明暗切换只改语义层映射，组件层不改。
  */
 
 :root {
   /* 字体 */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei',
-    Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, SFMono-Regular,
-    Consolas, 'Courier New', monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Segoe UI', 'Microsoft YaHei', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', ui-monospace, SFMono-Regular,
+    Menlo, Consolas, 'Courier New', monospace;
 
   /* 间距 */
   --space-1: 4px;
@@ -26,10 +26,10 @@
   --radius-full: 999px;
 
   /* 尺寸 */
-  --titlebar-h: 40px;
+  --titlebar-h: 38px;
   --activitybar-w: 52px;
   --statusbar-h: 26px;
-  --sidepanel-w: 264px;
+  --sidepanel-w: 268px;
   --control-h: 34px; /* 表单单行控件统一高度（input/select/date/time 一致对齐） */
 
   /* 层级 */
@@ -37,34 +37,36 @@
   --z-overlay: 100;
   --z-toast: 1000;
 
-  /* ---- 明色主题（默认） ---- */
-  --bg: #ffffff;
-  --bg-panel: #f7f7f8;
+  /* ---- 明色主题（Devin Light 原厂） ---- */
+  --layout-ground: #e8e7e8;
+  --island-border: rgba(0, 0, 0, 0.055);
+  --bg: #fcfcfc;
+  --bg-panel: #fcfcfc;
   --bg-elevated: #ffffff;
-  --bg-inset: #f0f0f2;
+  --bg-inset: #f4f4f5;
   --bg-hover: rgba(0, 0, 0, 0.045);
-  --bg-active: rgba(0, 0, 0, 0.08);
-  --bg-selected: rgba(91, 91, 214, 0.12);
+  --bg-active: rgba(0, 0, 0, 0.075);
+  --bg-selected: #eeeeee;
 
-  --fg: #1f1f24;
-  --fg-muted: #5c5c66;
-  --fg-subtle: #8a8a94;
+  --fg: #191919;
+  --fg-muted: rgba(25, 25, 25, 0.56);
+  --fg-subtle: rgba(25, 25, 25, 0.42);
 
-  --border: #e6e6ea;
-  --border-strong: #d5d5db;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
 
-  --accent: #5b5bd6;
-  --accent-hover: #4c4cc4;
+  --accent: #317cff;
+  --accent-hover: #2568dc;
   --accent-fg: #ffffff;
-  --accent-tint: rgba(91, 91, 214, 0.1);
+  --accent-tint: rgba(49, 124, 255, 0.11);
 
-  /* 对话：用户消息气泡（助手消息无气泡） */
-  --chat-user-bubble: #edeffb;
+  /* 对话：用户消息气泡（右对齐中性浅灰胶囊，助手消息无气泡） */
+  --chat-user-bubble: #efefef;
 
-  --success: #2f9e44;
-  --warning: #d9860b;
-  --danger: #e5484d;
-  --info: #3a7bd5;
+  --success: #00a558;
+  --warning: #f58e3a;
+  --danger: #f53b3a;
+  --info: #337df4;
 
   /* 附件卡片的文件类型色（见 redesign/attachments.tsx；PDF / 代码 / 文件夹沿用 danger / accent / warning） */
   --ft-word: #2f6fdb;
@@ -76,14 +78,14 @@
   --ft-audio: #d6409f;
   --ft-text: #6b6b78;
 
-  --titlebar-bg: #f2f2f4;
-  --activitybar-bg: #efeff1;
-  --scrollbar: rgba(0, 0, 0, 0.18);
-  --shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-  --diff-add-bg: rgba(47, 158, 68, 0.12);
-  --diff-del-bg: rgba(229, 72, 77, 0.1);
-  --diff-add-fg: #1a7a30;
-  --diff-del-fg: #c23a3f;
+  --titlebar-bg: #e8e7e8;
+  --activitybar-bg: #e8e7e8;
+  --scrollbar: rgba(0, 0, 0, 0.14);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.10), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  --diff-add-bg: rgba(0, 165, 88, 0.10);
+  --diff-del-bg: rgba(245, 59, 58, 0.09);
+  --diff-add-fg: #008245;
+  --diff-del-fg: #d1242f;
 
   color-scheme: light;
 }
@@ -106,33 +108,36 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #1e1e20;
-  --bg-panel: #252528;
-  --bg-elevated: #2a2a2e;
+  /* ---- 暗色主题（Devin Dark 原厂纯中性分层） ---- */
+  --layout-ground: #0f0f0f;
+  --island-border: rgba(255, 255, 255, 0.08);
+  --bg: #141414;
+  --bg-panel: #141414;
+  --bg-elevated: #1f1f1f;
   --bg-inset: #191919;
-  --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-active: rgba(255, 255, 255, 0.1);
-  --bg-selected: rgba(124, 124, 240, 0.2);
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.10);
+  --bg-selected: #232326;
 
-  --fg: #e4e4e7;
-  --fg-muted: #a1a1aa;
-  --fg-subtle: #71717a;
+  --fg: rgba(255, 255, 255, 0.90);
+  --fg-muted: rgba(255, 255, 255, 0.56);
+  --fg-subtle: rgba(255, 255, 255, 0.40);
 
-  --border: #2f2f33;
-  --border-strong: #3d3d42;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  --accent: #7c7cf0;
-  --accent-hover: #9090f5;
-  --accent-fg: #14141a;
-  --accent-tint: rgba(124, 124, 240, 0.16);
+  --accent: #4489ff;
+  --accent-hover: #5a98ff;
+  --accent-fg: #ffffff;
+  --accent-tint: rgba(68, 137, 255, 0.16);
 
-  /* 对话：用户消息气泡（助手消息无气泡） */
-  --chat-user-bubble: #303043;
+  /* 对话：用户消息气泡（右对齐中性深灰胶囊，助手消息无气泡） */
+  --chat-user-bubble: #252529;
 
-  --success: #51cf66;
-  --warning: #fcc419;
-  --danger: #ff6b6b;
-  --info: #74b3ff;
+  --success: #00ec7e;
+  --warning: #f58e3a;
+  --danger: #f53b3a;
+  --info: #49b0ff;
 
   --ft-word: #6b9cf0;
   --ft-excel: #3fb877;
@@ -143,14 +148,14 @@
   --ft-audio: #ee6fb8;
   --ft-text: #a1a1aa;
 
-  --titlebar-bg: #1b1b1d;
-  --activitybar-bg: #171718;
-  --scrollbar: rgba(255, 255, 255, 0.16);
-  --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-  --diff-add-bg: rgba(81, 207, 102, 0.14);
-  --diff-del-bg: rgba(255, 107, 107, 0.14);
-  --diff-add-fg: #7ee094;
-  --diff-del-fg: #ff9d9d;
+  --titlebar-bg: #0f0f0f;
+  --activitybar-bg: #0f0f0f;
+  --scrollbar: rgba(255, 255, 255, 0.14);
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --diff-add-bg: rgba(0, 236, 126, 0.11);
+  --diff-del-bg: rgba(245, 59, 58, 0.13);
+  --diff-add-fg: #5eeea4;
+  --diff-del-fg: #ff8e8e;
 
   color-scheme: dark;
 }

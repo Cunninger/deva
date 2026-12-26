@@ -26,6 +26,7 @@ import {
 import { registerAttachmentsIpc } from './services/attachments'
 import { registerTerminalIpc } from './services/terminal'
 import { registerGitIpc } from './services/git'
+import { registerGitReviewIpc } from './services/git-review'
 import { registerClipboardIpc } from './services/clipboard'
 import { registerDeliverablesIpc } from './services/deliverables'
 import { registerPreviewProtocolAndIpc, registerPreviewScheme } from './services/preview-protocol'
@@ -82,7 +83,7 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
 
 /** 明暗主题下的窗口控件叠加配色（与 tokens.css 的 --bg / --fg 对齐）。 */
 const OVERLAY_SYMBOL = { light: '#3a3a3d', dark: '#e4e4e7' } as const
-const OVERLAY_BG = { light: '#ffffff', dark: '#1e1e20' } as const
+const OVERLAY_BG = { light: '#e8e7e8', dark: '#0f0f0f' } as const
 
 /**
  * 窗口控件叠加（Window Controls Overlay）参数；macOS 返回 undefined（红绿灯由系统绘制）。
@@ -94,10 +95,10 @@ function overlayOptions(
   dark: boolean
 ): { color: string; symbolColor?: string; height: number } | undefined {
   if (process.platform === 'win32') {
-    return { color: '#00000000', symbolColor: dark ? OVERLAY_SYMBOL.dark : OVERLAY_SYMBOL.light, height: 40 }
+    return { color: '#00000000', symbolColor: dark ? OVERLAY_SYMBOL.dark : OVERLAY_SYMBOL.light, height: 38 }
   }
   if (process.platform === 'linux') {
-    return { color: dark ? OVERLAY_BG.dark : OVERLAY_BG.light, height: 40 }
+    return { color: dark ? OVERLAY_BG.dark : OVERLAY_BG.light, height: 38 }
   }
   return undefined
 }
@@ -111,15 +112,15 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     icon: getAppIcon(),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1e20' : '#ffffff',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f0f0f' : '#e8e7e8',
     // 无边框 + 原生窗口控件叠加，做出干净的自定义顶栏（Windows / Linux；macOS 用红绿灯）
     titleBarStyle: 'hidden',
     // Linux 也支持 Window Controls Overlay：不给它就只有无边框窗口、没有任何 min/max/close 按钮。
     // 与 Windows 的差别：Linux 不支持透明叠加区，也不支持 symbolColor（Electron 按 color 自动算对比色），
     // 故这里用与标题栏底色一致的实色。
     titleBarOverlay: overlayOptions(nativeTheme.shouldUseDarkColors),
-    // macOS 红绿灯整组约 54px 宽：在 72px 宽的图标栏内水平居中，垂直居中于栏顶预留的 40px（见 redesign.css .has-traffic-lights）
-    trafficLightPosition: { x: 9, y: 13 },
+    // macOS 红绿灯垂直居中于 38px 顶栏（见 devin-shell.css .has-traffic-lights .cf-topbar）
+    trafficLightPosition: { x: 13, y: 11 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       // 安全基线：见 docs/architecture/security.md
@@ -388,6 +389,8 @@ if (!app.requestSingleInstanceLock()) {
 
   // Git 源代码管理（调用系统 git，对标 VS Code；凭据交系统 GCM）
   registerGitIpc()
+  // 工作区只读变更审阅（摘要 + 逐文件 diff，供双层输入框与右侧审阅栏使用）
+  registerGitReviewIpc()
 
   // 系统剪贴板（原生 clipboard，供终端右键复制/粘贴——sandbox 下比 navigator.clipboard 可靠）
   registerClipboardIpc()

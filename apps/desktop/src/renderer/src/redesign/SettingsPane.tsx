@@ -3,11 +3,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Brain,
   ChevronLeft,
   ChevronRight,
-  Cog,
-  Info,
   Lock,
   Plug,
   Plus,
@@ -28,156 +25,34 @@ import { useDialog } from '../components/DialogProvider'
 import { useToast } from '../components/ToastProvider'
 import { Select } from '../components/Select'
 import { PersonaFace, parseAvatarSpec } from '../components/humation'
-import { useTheme } from '../theme/ThemeContext'
-import { readChatFontSize, saveChatFontSize, type ChatFontSize } from '../theme/chatFontSize'
 import { ModelSettings } from '../features/settings/ModelSettings'
 import { SearchSettings } from './SearchSettings'
-import { clipName, IS_MAC, AvatarStack, Segmented, Toggle } from './shell-common'
-import { setDefaultPermMode, useDefaultPermMode } from '../store/perm-default'
-import type { PermMode } from '../../../shared/chat-protocol'
+import { DevinGeneralSettings, DevinSettingsShell, type DevinSettingsSection } from './DevinSettingsShell'
+import { clipName, IS_MAC, AvatarStack, Toggle } from './shell-common'
 
-/* ============================ 系统设置（Part H） ============================ */
-type SettingsSection = 'general' | 'models' | 'extensions' | 'about'
-
+/* ============================ 系统设置（岛内 Devin Preferences） ============================ */
 /** 打开设置时的落点：哪一页，以及（扩展页）直接打开哪一项的详情。 */
-export type SettingsInit = { section?: SettingsSection; ext?: { kind: 'skill' | 'mcp'; id: string } }
+export type SettingsInit = { section?: DevinSettingsSection; ext?: { kind: 'skill' | 'mcp'; id: string } }
 
 export function Settings({ initial, onClose }: { initial?: SettingsInit; onClose: () => void }): React.JSX.Element {
-  const { t } = useI18n()
-  const [section, setSection] = useState<SettingsSection>(initial?.section ?? 'general')
+  const [section, setSection] = useState<DevinSettingsSection>(initial?.section ?? 'general')
   // 直达的扩展详情只在首次进入扩展页时生效；切到别的页再回来是普通的扩展列表。
   const [extTarget, setExtTarget] = useState(initial?.ext ?? null)
-  const nav: Array<{ id: SettingsSection; icon: React.ReactNode; label: string }> = [
-    { id: 'general', icon: <Cog size={15} />, label: t('settings.general') },
-    { id: 'models', icon: <Brain size={15} />, label: t('settings.models') },
-    { id: 'extensions', icon: <Puzzle size={15} />, label: t('activity.extensions') },
-    { id: 'about', icon: <Info size={15} />, label: t('settings.about') }
-  ]
   return (
-    // 遮罩层不响应点击：设置弹框只能通过右上角关闭按钮手动关闭，避免误触丢失上下文
-    <div className="cf-modal__backdrop">
-      <div className="cf-modal" role="dialog" aria-label={t('cf.settings')}>
-        <div className="cf-modal__head">
-          <span className="cf-modal__title">{t('cf.settings')}</span>
-          <button className="cf-modal__close" title={t('common.close')} onClick={onClose}>
-            ✕
-          </button>
-        </div>
-        <div className="cf-modal__body">
-          <nav className="cf-nav">
-            {nav.map((n) => (
-              <button
-                key={n.id}
-                className={`cf-nav__item${section === n.id ? ' is-active' : ''}`}
-                onClick={() => {
-                  setSection(n.id)
-                  setExtTarget(null)
-                }}
-              >
-                <span className="cf-nav__icon">{n.icon}</span>
-                {n.label}
-              </button>
-            ))}
-          </nav>
-          <div className="cf-pane">
-            {section === 'general' && <GeneralPane />}
-            {section === 'models' && <ModelSettings />}
-            {section === 'extensions' && <ExtensionsPane initialOpen={extTarget} />}
-            {section === 'about' && <AboutPane />}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function GeneralPane(): React.JSX.Element {
-  const { t, locale, setLocale } = useI18n()
-  const { mode, setMode } = useTheme()
-  const defaultPerm = useDefaultPermMode()
-  // 关窗驻留托盘：仅 Windows 呈现（macOS/Linux 关窗语义不同，主进程亦仅 win32 默认驻留）。
-  const isWin = window.deva?.platform === 'win32'
-  const [closeToTray, setCloseToTray] = useState<boolean>(() => {
-    const v = window.deva?.config?.getSync?.().closeToTray
-    return typeof v === 'boolean' ? v : true // win32 默认驻留（与主进程 close 判定一致）
-  })
-  const toggleTray = (): void => {
-    const next = !closeToTray
-    setCloseToTray(next)
-    void window.deva?.config?.set?.({ closeToTray: next })
-  }
-  // 文字大小：点选即生效（写 <html data-chat-fs>）并落盘，见 theme/chatFontSize.ts
-  const [chatFontSize, setChatFontSize] = useState<ChatFontSize>(readChatFontSize)
-  const pickChatFontSize = (v: string): void => {
-    const next = v as ChatFontSize
-    setChatFontSize(next)
-    saveChatFontSize(next)
-  }
-  return (
-    <>
-      <h2 className="cf-pane__title">{t('settings.general')}</h2>
-      <div className="cf-set">
-        <div className="cf-set__row">
-          <div className="cf-set__label">{t('settings.language')}</div>
-          <Segmented
-            value={locale}
-            onChange={(v) => setLocale(v as 'zh-CN' | 'en')}
-            options={[
-              { v: 'zh-CN', label: '简体中文' },
-              { v: 'en', label: 'English' }
-            ]}
-          />
-        </div>
-        <div className="cf-set__row">
-          <div className="cf-set__label">
-            {t('settings.theme')}
-          </div>
-          <Segmented
-            value={mode}
-            onChange={(v) => setMode(v as 'light' | 'dark' | 'system')}
-            options={[
-              { v: 'system', label: t('settings.themeSystem') },
-              { v: 'light', label: t('settings.themeLight') },
-              { v: 'dark', label: t('settings.themeDark') }
-            ]}
-          />
-        </div>
-        <div className="cf-set__row">
-          <div className="cf-set__label">{t('settings.chatFontSize')}</div>
-          <Segmented
-            value={chatFontSize}
-            onChange={pickChatFontSize}
-            options={[
-              { v: 'sm', label: t('settings.chatFontSm') },
-              { v: 'md', label: t('settings.chatFontMd') },
-              { v: 'lg', label: t('settings.chatFontLg') },
-              { v: 'xl', label: t('settings.chatFontXl') }
-            ]}
-          />
-        </div>
-        <div className="cf-set__row">
-          <div className="cf-set__label">{t('settings.defaultPermMode')}</div>
-          <Segmented
-            value={defaultPerm}
-            onChange={(v) => setDefaultPermMode(v as PermMode)}
-            options={[
-              { v: 'ask', label: t('chat.perm.modes.ask') },
-              { v: 'acceptEdits', label: t('chat.perm.modes.acceptEdits') },
-              { v: 'auto', label: t('chat.perm.modes.auto') }
-            ]}
-          />
-        </div>
-        {isWin && (
-          <div className="cf-set__row">
-            <div className="cf-set__label">
-              {t('settings.closeToTray')}
-            </div>
-            <Toggle on={closeToTray} onChange={toggleTray} />
-          </div>
-        )}
-      </div>
-      <SearchSettings />
-    </>
+    <DevinSettingsShell
+      section={section}
+      onSection={(s) => {
+        setSection(s)
+        setExtTarget(null)
+      }}
+      onClose={onClose}
+    >
+      {section === 'general' && <DevinGeneralSettings />}
+      {section === 'search' && <SearchSettings />}
+      {section === 'models' && <ModelSettings />}
+      {section === 'extensions' && <ExtensionsPane initialOpen={extTarget} />}
+      {section === 'about' && <AboutPane />}
+    </DevinSettingsShell>
   )
 }
 

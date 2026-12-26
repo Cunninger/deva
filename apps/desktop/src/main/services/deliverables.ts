@@ -1,7 +1,7 @@
 import { app, ipcMain, nativeImage, shell } from 'electron'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, extname, isAbsolute } from 'node:path'
-import type { DeliverableInfo } from '../../shared/deliverables'
+import type { DeliverableInfo, SessionDeliverableItem } from '../../shared/deliverables'
 import { getSession } from './chat-store'
 import { roleHomeOf } from './role-home'
 
@@ -67,24 +67,71 @@ async function isFile(p: string): Promise<boolean> {
   return Boolean(st?.isFile())
 }
 
+async function inspectFile(p: string): Promise<DeliverableInfo> {
+  const st = await fs.stat(p).catch(() => null)
+  const home = roleHomeOf(dirname(p))
+  return {
+    path: p,
+    name: basename(p),
+    dir: dirname(p),
+    size: st?.isFile() ? st.size : null,
+    openable: OPENABLE.has(extname(p).toLowerCase()),
+    ...(home ? { home } : {})
+  }
+}
+
+function collectSessionDeliverableRefs(sessionId: unknown): { toolUseId: string; index: number; path: string }[] {
+  if (typeof sessionId !== 'string') return []
+  const s = getSession(sessionId)
+  if (!s) return []
+  const seenToolIds = new Set<string>()
+  const toolOrder: string[] = []
+  for (const m of s.messages) {
+    if (m.role !== 'assistant' || typeof m.content === 'string') continue
+    for (const p of m.content) {
+      if (p.type === 'tool_use' && p.name === 'present_files' && !seenToolIds.has(p.id)) {
+        seenToolIds.add(p.id)
+        toolOrder.push(p.id)
+      }
+    }
+  }
+  for (const id of Object.keys(s.delivered ?? {})) {
+    if (!seenToolIds.has(id)) {
+      seenToolIds.add(id)
+      toolOrder.push(id)
+    }
+  }
+  // 同一路径多次交付时保留最新一次调用的 (toolUseId, index)，确保打开/预览解析到有效引用。
+  const byPath = new Map<string, { toolUseId: string; index: number; path: string }>()
+  for (const toolUseId of toolOrder) {
+    const paths = deliveredPaths(sessionId, toolUseId)
+    paths.forEach((p, index) => {
+      if (byPath.has(p)) byPath.delete(p)
+      byPath.set(p, { toolUseId, index, path: p })
+    })
+  }
+  return [...byPath.values()]
+}
+
 export function registerDeliverablesIpc(): void {
   ipcMain.handle(
     'deliverables:inspect',
     async (_e, sessionId: unknown, toolUseId: unknown): Promise<DeliverableInfo[]> =>
-      Promise.all(
-        deliveredPaths(sessionId, toolUseId).map(async (p) => {
-          const st = await fs.stat(p).catch(() => null)
-          const home = roleHomeOf(dirname(p))
-          return {
-            path: p,
-            name: basename(p),
-            dir: dirname(p),
-            size: st?.isFile() ? st.size : null,
-            openable: OPENABLE.has(extname(p).toLowerCase()),
-            ...(home ? { home } : {})
-          }
-        })
+      Promise.all(deliveredPaths(sessionId, toolUseId).map(inspectFile))
+  )
+
+  ipcMain.handle(
+    'deliverables:list-session',
+    async (_e, sessionId: unknown): Promise<SessionDeliverableItem[]> => {
+      const refs = collectSessionDeliverableRefs(sessionId)
+      return Promise.all(
+        refs.map(async (r) => ({
+          toolUseId: r.toolUseId,
+          index: r.index,
+          info: await inspectFile(r.path)
+        }))
       )
+    }
   )
 
   // 缩略图走系统缩略图服务（Windows / macOS：docx、pdf、视频等都能出图），取不到就回落文件类型图标。

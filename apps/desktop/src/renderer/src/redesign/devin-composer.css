@@ -1,0 +1,243 @@
+/*
+ * Devin 式 6px 内收双层输入框与左范围右发送工具栏样式。
+ * 所有规则严格限定在 .cf-composer 作用域内，不影响任务表单等复用 .cf-box--task 的区域。
+ */
+
+.cf-composer .cf-composer__inner {
+  max-width: 724px;
+}
+
+.cf-composer .cf-devin-shell {
+  border-radius: 18px;
+}
+
+.cf-composer .cf-devin-shell.has-tray {
+  padding: 0 6px 6px;
+  background: #f0f0f0;
+  border: 1px solid rgba(0, 0, 0, 0.055);
+}
+
+:root[data-theme='dark'] .cf-composer .cf-devin-shell.has-tray {
+  background: #222226;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.cf-composer .cf-devin-shell.has-tray > .cf-box {
+  border-radius: 13px;
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.045),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+:root[data-theme='dark'] .cf-composer .cf-devin-shell.has-tray > .cf-box {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.cf-composer .cf-devin-shell.has-tray > .cf-box:focus-within {
+  border-color: var(--accent);
+}
+
+/* 上沿摘要托盘 */
+.cf-dvtray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.cf-dvtray__left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cf-dvtray__icon {
+  flex: none;
+  color: var(--fg-subtle);
+}
+
+.cf-dvtray__label {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cf-dvtray__label:hover {
+  text-decoration: underline;
+}
+
+.cf-dvtray__hint {
+  color: var(--fg-subtle);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.cf-dvtray__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cf-dvtray__stat .is-add {
+  color: var(--diff-add-fg);
+}
+
+.cf-dvtray__stat .is-del {
+  color: var(--diff-del-fg);
+}
+
+.cf-dvtray__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.cf-dvtray__ghost {
+  border: 0;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cf-dvtray__ghost:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.cf-dvtray__link {
+  border: 0;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cf-dvtray__link:hover {
+  text-decoration: underline;
+}
+
+.cf-dvtray__x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-subtle);
+  cursor: pointer;
+}
+
+.cf-dvtray__x:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* 左侧作用域组与 [/] 按钮 */
+.cf-composer .cf-box__bar {
+  gap: 3px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.cf-composer .cf-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.cf-composer .cf-bar-perm {
+  flex-shrink: 0;
+}
+
+.cf-composer .cf-slashbtn__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.25px solid currentColor;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.cf-composer .cf-wschip {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+/* 右侧发送区：窄屏下模型名先收缩省略，权限与发送键不挤掉 */
+.cf-composer .cf-mp {
+  margin-left: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+.cf-composer .cf-mp > .model-pick:has(.cf-mp__model) {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.cf-composer .chip.cf-mp__model {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cf-composer .chip.cf-mp__model .chip__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-composer .cf-mp__ring-arc.is-high {
+  stroke: #f58e3a;
+}
+
+/* 圆形 28×28px 发送 / 停止按钮（切换态宽度零跳动） */
+.cf-composer .cf-send.is-circle {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  flex: none;
+  margin-left: 4px;
+}

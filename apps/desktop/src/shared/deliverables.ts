@@ -13,3 +13,10 @@ export interface DeliverableInfo {
    */
   home?: { role: string; rel: string }
 }
+
+/** 会话级交付物汇总条目：保留所属工具调用 id 与序号，供预览/打开/定位 IPC 精确解析。 */
+export interface SessionDeliverableItem {
+  toolUseId: string
+  index: number
+  info: DeliverableInfo
+}

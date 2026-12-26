@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { EffortLevel } from '../shared/effort'
 import type { UpdateState } from '../shared/update'
-import type { DeliverableInfo } from '../shared/deliverables'
+import type { DeliverableInfo, SessionDeliverableItem } from '../shared/deliverables'
+import type { GitReviewFile, GitReviewLetter, GitWorkspaceSummary } from '../shared/git-review'
 import type {
   PreviewDeliverableRef,
   PreviewInlineRequest,
@@ -550,6 +551,12 @@ export interface GitStatus {
   unstaged: GitFileStatus[]
   conflicts: GitFileStatus[]
 }
+export type {
+  GitReviewFile,
+  GitReviewLetter,
+  GitWorkspaceSummary,
+  SessionDeliverableItem
+}
 export interface GitDiffLine {
   type: 'ctx' | 'add' | 'del' | 'hunk'
   oldNo?: number
@@ -1051,6 +1058,15 @@ const api = {
       path: string,
       opts: { staged?: boolean; untracked?: boolean }
     ): Promise<GitDiffLine[]> => ipcRenderer.invoke('git:diff', dir, path, opts),
+    /** 工作区只读变更汇总（相对 HEAD；含增删行数与未跟踪文件计数） */
+    reviewSummary: (dir: string): Promise<GitWorkspaceSummary> =>
+      ipcRenderer.invoke('git:review-summary', dir),
+    /** 工作区只读单文件 diff（相对 HEAD；兼容无 HEAD 首提交前与未跟踪文件） */
+    reviewFileDiff: (
+      dir: string,
+      path: string,
+      opts?: { untracked?: boolean }
+    ): Promise<GitDiffLine[]> => ipcRenderer.invoke('git:review-file-diff', dir, path, opts),
     stage: (dir: string, paths: string[]): Promise<GitOpResult> =>
       ipcRenderer.invoke('git:stage', dir, paths),
     unstage: (dir: string, paths: string[]): Promise<GitOpResult> =>
@@ -1178,6 +1194,9 @@ const api = {
   deliverables: {
     inspect: (sessionId: string, toolUseId: string): Promise<DeliverableInfo[]> =>
       ipcRenderer.invoke('deliverables:inspect', sessionId, toolUseId),
+    /** 列出本会话全部已交付文件（按路径去重，保留最新调用引用） */
+    listSession: (sessionId: string): Promise<SessionDeliverableItem[]> =>
+      ipcRenderer.invoke('deliverables:list-session', sessionId),
     /** 系统缩略图（取不到回落文件图标）的 data URL；文件不存在等返回 null。 */
     thumbnail: (sessionId: string, toolUseId: string, index: number): Promise<string | null> =>
       ipcRenderer.invoke('deliverables:thumbnail', sessionId, toolUseId, index),
