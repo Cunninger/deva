@@ -2,7 +2,14 @@ import { app, shell, BrowserWindow, ipcMain, nativeTheme, systemPreferences, Tra
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { getConfig, registerConfigIpc } from './services/config'
+import { getConfig, onConfigChange, registerConfigIpc } from './services/config'
+import { flushWindowState, loadWindowState, trackWindowState } from './services/window-state'
+import {
+  applySavedZoom,
+  registerDesktopSystemIpc,
+  unregisterDesktopShortcuts
+} from './services/desktop-system'
+import { initAppMenu, refreshAppMenu } from './services/app-menu'
 import { getAppIcon, getTrayIcon } from './services/tray-icon'
 import { registerWorkspaceIpc } from './services/workspace'
 import { registerSecretsIpc } from './services/secrets'
@@ -40,7 +47,6 @@ import { registerToastIdentity } from './services/portable'
 import { integrateAppImage } from './services/appimage'
 import {
   disposeAllPages,
-  isBrowserHostWindow,
   registerBrowserIpc,
   setMainWindowGetter
 } from './services/browser'
@@ -105,9 +111,12 @@ function overlayOptions(
 }
 
 function createWindow(): void {
+  const winState = loadWindowState()
+  const hasSavedPos = typeof winState.x === 'number' && typeof winState.y === 'number'
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    ...(hasSavedPos ? { x: winState.x, y: winState.y } : {}),
+    width: winState.width,
+    height: winState.height,
     minWidth: 940,
     minHeight: 600,
     show: false,
@@ -138,15 +147,21 @@ function createWindow(): void {
   // 部分 Windows 机器上首帧迟迟不来），窗口会一直隐藏，而托盘照常建好——表现为「启动后只在托盘」。
   // 故 ready-to-show / did-finish-load / 加载失败 / 渲染进程退出 / 超时 任一先到即显示（仅一次）。
   const win = mainWindow
+  trackWindowState(win, winState)
+  applySavedZoom(win)
   let shown = false
   const revealOnce = (reason: string): void => {
     if (shown || win.isDestroyed()) return
     shown = true
     if (reason !== 'ready-to-show') console.warn(`[window] 首显兜底触发：${reason}`)
+    if (winState.maximized && !win.isMaximized()) win.maximize()
     win.show()
   }
   win.once('ready-to-show', () => revealOnce('ready-to-show'))
-  win.webContents.once('did-finish-load', () => revealOnce('did-finish-load'))
+  win.webContents.on('did-finish-load', () => {
+    applySavedZoom(win)
+    revealOnce('did-finish-load')
+  })
   win.webContents.on('did-fail-load', (_e, code, desc, url) => {
     console.error(`[window] 页面加载失败 ${code} ${desc} ${url}`)
     revealOnce('did-fail-load')
@@ -240,14 +255,8 @@ function showMainWindow(): void {
  * 菜单——显示 Zephyr / 定时任务概览〔直达 Tasks 标签〕/ 退出；左键切换窗口可见。
  * 菜单文案按启动时 config.locale 取中/英（运行时改语言需重启方更新，可接受）。
  */
-function createTray(): void {
-  if (tray) return
-  try {
-    tray = new Tray(getTrayIcon())
-  } catch {
-    tray = null // 极端环境建托盘失败：静默降级（不影响调度 / 通知 / 主功能）
-    return
-  }
+function refreshTrayMenu(): void {
+  if (!tray) return
   const en = getConfig().locale === 'en'
   const L = en
     ? { show: 'Show Zephyr', tasks: 'Scheduled tasks', quit: 'Quit' }
@@ -273,6 +282,17 @@ function createTray(): void {
       }
     ])
   )
+}
+
+function createTray(): void {
+  if (tray) return
+  try {
+    tray = new Tray(getTrayIcon())
+  } catch {
+    tray = null // 极端环境建托盘失败：静默降级（不影响调度 / 通知 / 主功能）
+    return
+  }
+  refreshTrayMenu()
   tray.on('click', () => {
     if (mainWindow?.isVisible() && !mainWindow.isMinimized()) mainWindow.hide()
     else showMainWindow()
@@ -351,6 +371,16 @@ if (!app.requestSingleInstanceLock()) {
 
   // 应用配置（~/.deva/config.json：主题/语言/模型等非敏感项，可 DEVA_HOME 覆盖）
   registerConfigIpc()
+
+  // 桌面系统能力（开机自启 / 全局快捷键 / 界面缩放）与双语原生应用菜单
+  registerDesktopSystemIpc(() => mainWindow, showMainWindow)
+  initAppMenu({ getMainWindow: () => mainWindow, showMainWindow })
+  onConfigChange((patch) => {
+    if ('locale' in patch) {
+      refreshAppMenu()
+      refreshTrayMenu()
+    }
+  })
 
   // 工作区文件服务（打开文件夹 / 读目录 / 读写文件）
   registerWorkspaceIpc(() => mainWindow)
@@ -446,9 +476,7 @@ if (!app.requestSingleInstanceLock()) {
   // 系统托盘：关窗驻留后仍可唤起；「定时任务概览」直达 Tasks 标签。
   createTray()
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().filter((w) => !isBrowserHostWindow(w)).length === 0) createWindow()
-  })
+  app.on('activate', () => showMainWindow())
   })
 }
 
@@ -459,6 +487,7 @@ let turnsSettled = false
 let settling = false
 app.on('before-quit', (e) => {
   isQuitting = true
+  flushWindowState()
   if (!turnsSettled && hasActiveTurns()) {
     e.preventDefault()
     if (settling) return
@@ -472,6 +501,10 @@ app.on('before-quit', (e) => {
   void disconnectAllServers()
   void stopAllChannels()
   disposeAllPages()
+})
+
+app.on('will-quit', () => {
+  unregisterDesktopShortcuts()
 })
 
 // 全部窗口关闭即退出（非 macOS）。注意：关窗驻留托盘时窗口仅隐藏而未销毁，本事件不会触发；

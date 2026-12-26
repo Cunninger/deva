@@ -39,6 +39,15 @@ function configPath(): string {
 
 let config: Record<string, unknown> = {}
 let loaded = false
+const changeListeners = new Set<(patch: Record<string, unknown>, next: Record<string, unknown>) => void>()
+
+/** 订阅配置变更（顶层键补丁）；返回取消订阅函数。 */
+export function onConfigChange(
+  listener: (patch: Record<string, unknown>, next: Record<string, unknown>) => void
+): () => void {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
 
 /** 同步载入（配置很小；同步读简化了首帧同步 IPC）。 */
 function ensureLoaded(): void {
@@ -85,6 +94,13 @@ export function setConfig(patch: Record<string, unknown>): void {
     else config[k] = v
   }
   persist()
+  for (const listener of changeListeners) {
+    try {
+      listener(patch, config)
+    } catch {
+      /* 单个监听器异常不影响其它调用方 */
+    }
+  }
 }
 
 export function registerConfigIpc(): void {

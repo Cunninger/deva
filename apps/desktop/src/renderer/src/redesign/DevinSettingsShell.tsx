@@ -129,14 +129,48 @@ export function DevinGeneralSettings(): React.JSX.Element {
   const { mode, setMode } = useTheme()
   const defaultPerm = useDefaultPermMode()
   const listPrefs = useSessionViewPrefs()
-  const isWin = window.deva?.platform === 'win32'
 
   const [closeToTray, setCloseToTray] = useState<boolean>(() => {
     const v = window.deva?.config?.getSync?.().closeToTray
-    return typeof v === 'boolean' ? v : true
+    if (typeof v === 'boolean') return v
+    return window.deva?.platform === 'win32'
+  })
+  const [launchAtLogin, setLaunchAtLogin] = useState<boolean>(() => {
+    return window.deva?.config?.getSync?.().launchAtLogin === true
+  })
+  const [loginItemMeta, setLoginItemMeta] = useState<{ supported: boolean; packaged: boolean }>({
+    supported: true,
+    packaged: true
+  })
+  const [uiZoom, setUiZoom] = useState<number>(() => {
+    const v = window.deva?.config?.getSync?.().uiZoom
+    return typeof v === 'number' && Number.isFinite(v) ? Math.min(1.5, Math.max(0.8, v)) : 1
   })
   const [chatFontSize, setChatFontSize] = useState<ChatFontSize>(readChatFontSize)
   const [chatWidth, setChatWidth] = useState<ChatWidth>(readChatWidth)
+
+  useEffect(() => {
+    let alive = true
+    void window.deva?.system?.getLoginItem?.().then((s) => {
+      if (!alive || !s) return
+      setLaunchAtLogin(s.openAtLogin)
+      setLoginItemMeta({ supported: s.supported, packaged: s.packaged })
+    })
+    void window.deva?.system?.zoom?.('get').then((z) => {
+      if (alive && typeof z === 'number') setUiZoom(z)
+    })
+    const off = window.deva?.system?.onAppCommand?.((cmd) => {
+      if (cmd === 'zoom-in' || cmd === 'zoom-out' || cmd === 'zoom-reset') {
+        void window.deva?.system?.zoom?.('get').then((z) => {
+          if (alive && typeof z === 'number') setUiZoom(z)
+        })
+      }
+    })
+    return () => {
+      alive = false
+      off?.()
+    }
+  }, [])
 
   return (
     <>
@@ -192,6 +226,37 @@ export function DevinGeneralSettings(): React.JSX.Element {
               />
             </div>
             <div className="cf-set__row">
+              <div className="cf-set__label">{t('settings.uiZoom')}</div>
+              <div className="cf-seg" role="group" aria-label={t('settings.uiZoom')}>
+                <button
+                  type="button"
+                  className="cf-seg__opt"
+                  aria-label={t('settings.uiZoomOut')}
+                  disabled={uiZoom <= 0.8}
+                  onClick={() => void window.deva?.system?.zoom?.('out').then(setUiZoom)}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="cf-seg__opt is-on"
+                  title={t('settings.uiZoomReset')}
+                  onClick={() => void window.deva?.system?.zoom?.('reset').then(setUiZoom)}
+                >
+                  {Math.round(uiZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  className="cf-seg__opt"
+                  aria-label={t('settings.uiZoomIn')}
+                  disabled={uiZoom >= 1.5}
+                  onClick={() => void window.deva?.system?.zoom?.('in').then(setUiZoom)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <div className="cf-set__row">
               <div className="cf-set__label">{t('settings.sessionGroupDefault')}</div>
               <Segmented
                 value={listPrefs.groupMode}
@@ -233,19 +298,40 @@ export function DevinGeneralSettings(): React.JSX.Element {
                 ]}
               />
             </div>
-            {isWin && (
-              <div className="cf-set__row">
-                <div className="cf-set__label">{t('settings.closeToTray')}</div>
-                <Toggle
-                  on={closeToTray}
-                  onChange={() => {
-                    const next = !closeToTray
-                    setCloseToTray(next)
-                    void window.deva?.config?.set({ closeToTray: next })
-                  }}
-                />
+            <div className="cf-set__row">
+              <div>
+                <div className="cf-set__label">{t('settings.launchAtLogin')}</div>
+                {!loginItemMeta.supported ? (
+                  <div className="cf-set__hint">{t('settings.launchAtLoginUnsupported')}</div>
+                ) : !loginItemMeta.packaged ? (
+                  <div className="cf-set__hint">{t('settings.launchAtLoginDevHint')}</div>
+                ) : null}
               </div>
-            )}
+              <Toggle
+                on={launchAtLogin}
+                onChange={() => {
+                  const next = !launchAtLogin
+                  setLaunchAtLogin(next)
+                  void window.deva?.system?.setLoginItem?.(next).then((res) => {
+                    if (res) {
+                      setLaunchAtLogin(res.openAtLogin)
+                      setLoginItemMeta({ supported: res.supported, packaged: res.packaged })
+                    }
+                  })
+                }}
+              />
+            </div>
+            <div className="cf-set__row">
+              <div className="cf-set__label">{t('settings.closeToTray')}</div>
+              <Toggle
+                on={closeToTray}
+                onChange={() => {
+                  const next = !closeToTray
+                  setCloseToTray(next)
+                  void window.deva?.config?.set({ closeToTray: next })
+                }}
+              />
+            </div>
           </div>
         </div>
       </section>

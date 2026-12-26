@@ -15,6 +15,13 @@ import type { PhoneLinkResult, PhonePairedEvent, PhoneQrResult, PhoneState, Phon
 import type { AgentDraft, AutotaskDraft } from '../shared/drafts'
 import type { BrowserLiveFrame, BrowserUiState } from '../shared/browser'
 import type {
+  AppCommand,
+  GlobalShortcutStatus,
+  LoginItemStatus,
+  WindowState,
+  ZoomAction
+} from '../shared/system'
+import type {
   ChatModelConfig,
   ChatSendRequest,
   ChatInsertRequest,
@@ -213,6 +220,13 @@ export interface MemberMeta {
 
 /** 名片草稿（角色 / 定时任务）：主进程与渲染层共用 shared/drafts.ts。 */
 export type { AgentDraft, AutotaskDraft }
+export type {
+  AppCommand,
+  GlobalShortcutStatus,
+  LoginItemStatus,
+  WindowState,
+  ZoomAction
+}
 export type {
   PreviewDeliverableRef,
   PreviewInlineRequest,
@@ -692,6 +706,23 @@ const api = {
     /** 主题切换时同步原生标题栏控件（min/max/close）的图标配色 */
     setOverlaySymbolColor: (color: string): Promise<void> =>
       ipcRenderer.invoke('window:set-overlay', color)
+  },
+  /** 桌面系统能力：开机自启、全局快捷键、界面缩放与原生菜单命令。 */
+  system: {
+    getLoginItem: (): Promise<LoginItemStatus> => ipcRenderer.invoke('system:get-login-item'),
+    setLoginItem: (openAtLogin: boolean): Promise<LoginItemStatus> =>
+      ipcRenderer.invoke('system:set-login-item', openAtLogin),
+    getGlobalShortcut: (): Promise<GlobalShortcutStatus> =>
+      ipcRenderer.invoke('system:get-global-shortcut'),
+    setGlobalShortcut: (accelerator: string | null): Promise<GlobalShortcutStatus> =>
+      ipcRenderer.invoke('system:set-global-shortcut', accelerator),
+    zoom: (action: ZoomAction): Promise<number> => ipcRenderer.invoke('system:zoom', action),
+    /** 订阅原生应用菜单命令（zoom-* 命令已由主进程先完成缩放并落盘，渲染层勿再次调用 zoom('in'|'out'|'reset')）。 */
+    onAppCommand: (cb: (command: AppCommand) => void): (() => void) => {
+      const listener = (_e: unknown, command: AppCommand): void => cb(command)
+      ipcRenderer.on('app:command', listener)
+      return () => ipcRenderer.removeListener('app:command', listener)
+    }
   },
   /** 工作区文件系统：打开文件夹、读目录、读写文件、挑选附件。 */
   fs: {
