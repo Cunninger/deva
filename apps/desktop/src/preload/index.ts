@@ -15,6 +15,16 @@ import type { PhoneLinkResult, PhonePairedEvent, PhoneQrResult, PhoneState, Phon
 import type { AgentDraft, AutotaskDraft } from '../shared/drafts'
 import type { BrowserLiveFrame, BrowserUiState } from '../shared/browser'
 import type {
+  BackupExportResult,
+  BackupImportResult,
+  DataDirInfo,
+  NetworkConfig,
+  NetworkSetResult,
+  NetworkTestResult,
+  NotifyPrefs,
+  NotifyTestResult
+} from '../shared/ops-settings'
+import type {
   ChatModelConfig,
   ChatSendRequest,
   ChatInsertRequest,
@@ -739,6 +749,27 @@ const api = {
     /** 顶层浅合并补丁（值为 undefined 删除该键） */
     set: (patch: Record<string, unknown>): Promise<{ ok: true }> =>
       ipcRenderer.invoke('config:set', patch)
+  },
+  /** 桌面通知偏好与测试通知（远程/IM 通道通知不受桌面开关影响）。 */
+  notifications: {
+    getPrefs: (): Promise<NotifyPrefs> => ipcRenderer.invoke('notifications:get-prefs'),
+    setPrefs: (patch: Partial<NotifyPrefs>): Promise<NotifyPrefs> =>
+      ipcRenderer.invoke('notifications:set-prefs', patch),
+    test: (): Promise<NotifyTestResult> => ipcRenderer.invoke('notifications:test')
+  },
+  /** 网络与代理设置：保存后动态重应用到 Chromium 分区会话，无需重启。 */
+  network: {
+    get: (): Promise<NetworkConfig> => ipcRenderer.invoke('network:get'),
+    set: (cfg: NetworkConfig): Promise<NetworkSetResult> => ipcRenderer.invoke('network:set', cfg),
+    test: (url?: string): Promise<NetworkTestResult> => ipcRenderer.invoke('network:test', url)
+  },
+  /** 数据目录信息、在文件管理器中显示，以及不含密钥的配置备份/恢复。 */
+  data: {
+    info: (): Promise<DataDirInfo> => ipcRenderer.invoke('data:info'),
+    reveal: (target: 'home' | 'logs'): Promise<{ ok: boolean; error?: string }> =>
+      ipcRenderer.invoke('data:reveal', target),
+    exportBackup: (): Promise<BackupExportResult> => ipcRenderer.invoke('data:export-backup'),
+    importBackup: (): Promise<BackupImportResult> => ipcRenderer.invoke('data:import-backup')
   },
   /** 技能（全局 ~/.deva/skills）：列出 / 读取 / 上传导入 / 删除 / 启停。渲染层不写技能文件——创建经上传，或经对话（create_skill 工具 / 主智能体直接写技能目录）。 */
   skills: {

@@ -27,6 +27,8 @@ import { Select } from '../components/Select'
 import { PersonaFace, parseAvatarSpec } from '../components/humation'
 import { ModelSettings } from '../features/settings/ModelSettings'
 import { SearchSettings } from './SearchSettings'
+import { NotificationsSettings } from './NotificationsSettings'
+import { NetworkDataSettings } from './NetworkDataSettings'
 import { DevinGeneralSettings, DevinSettingsShell, type DevinSettingsSection } from './DevinSettingsShell'
 import { clipName, IS_MAC, AvatarStack, Toggle } from './shell-common'
 
@@ -48,9 +50,11 @@ export function Settings({ initial, onClose }: { initial?: SettingsInit; onClose
       onClose={onClose}
     >
       {section === 'general' && <DevinGeneralSettings />}
+      {section === 'notifications' && <NotificationsSettings />}
       {section === 'search' && <SearchSettings />}
       {section === 'models' && <ModelSettings />}
       {section === 'extensions' && <ExtensionsPane initialOpen={extTarget} />}
+      {section === 'network' && <NetworkDataSettings />}
       {section === 'about' && <AboutPane />}
     </DevinSettingsShell>
   )

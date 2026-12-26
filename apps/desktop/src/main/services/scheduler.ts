@@ -10,6 +10,7 @@ import {
 } from './tasks'
 import { runScheduledTask, type ScheduledTurnResult } from './chat'
 import { publishAppNotice } from './chat-bus'
+import { getNotifyPrefs } from './notify-prefs'
 import type { TaskRecord, TaskRun, TaskSchedule } from './tasks-types'
 
 /**
@@ -90,17 +91,25 @@ function firstLine(text: string): string {
   return line.length > 200 ? `${line.slice(0, 200)}…` : line
 }
 
+// Windows 上通知对象被回收后点击不再触发回调：持有引用直到点击 / 关闭。
+const liveNotices = new Set<Notification>()
+
 /**
  * 弹一条系统通知（不可用则静默降级）。
  * 点击 → 聚焦窗口，并（若给了 sessionId）推 `tasks:navigate` 让渲染层打开该任务的独占会话。
  */
 function notify(title: string, body: string, sessionId?: string, echoesReply = false): void {
-  // 远程通道（飞书等）经总线同步推送到手机；与系统通知互不影响。
+  // 远程通道（飞书等）经总线同步推送到手机；不受桌面通知开关影响，始终推送。
   publishAppNotice({ title: title || 'Zephyr', body, sessionId, echoesReply })
+  const prefs = getNotifyPrefs()
+  if (!prefs.scheduledTasks) return
   try {
     if (!Notification.isSupported()) return
-    const n = new Notification({ title: title || 'Zephyr', body })
+    const n = new Notification({ title: title || 'Zephyr', body, silent: !prefs.sound })
+    liveNotices.add(n)
+    n.on('close', () => liveNotices.delete(n))
     n.on('click', () => {
+      liveNotices.delete(n)
       const w = getWin?.()
       if (!w) return
       if (w.isMinimized()) w.restore()

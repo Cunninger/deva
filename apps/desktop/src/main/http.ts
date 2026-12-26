@@ -1,5 +1,7 @@
-import { app, session, type Session } from 'electron'
+import { app, session, type ProxyConfig, type Session } from 'electron'
+import type { NetworkConfig, NetworkProxyMode } from '../shared/ops-settings'
 import { isEn } from './locale'
+import { getConfig } from './services/config'
 
 /**
  * 统一出站 HTTP（主进程）：模型请求、模型清单、决策模型、web_fetch、MCP 的 HTTP/SSE 都走 httpFetch。
@@ -43,12 +45,13 @@ const routeByOrigin = new Map<string, Route>()
 export async function httpFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   const url = typeof input === 'string' ? input : input.href
   if (USE_NODE) return fetch(url, init)
+  const net = configuredNetwork()
   const origin = originOf(url)
-  const first = routeByOrigin.get(origin) ?? 'default'
+  const first = net.mode === 'auto' ? (routeByOrigin.get(origin) ?? 'default') : 'default'
   try {
     return await viaChromium(first, url, init)
   } catch (e) {
-    if (isAbort(e) || init.signal?.aborted) throw e
+    if (net.mode !== 'auto' || isAbort(e) || init.signal?.aborted) throw e
     const code = chromiumCode(e)
     if (!code || !PRE_DELIVERY.test(code) || !replayable(init.body)) throw e
     const other: Route = first === 'default' ? 'system' : 'default'
@@ -84,16 +87,65 @@ function pool(route: Route): Promise<Pool> {
   return p
 }
 
+function configuredNetwork(): NetworkConfig {
+  const raw = getConfig().network
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const modeRaw = src.mode
+  const mode: NetworkProxyMode =
+    modeRaw === 'system' || modeRaw === 'custom' || modeRaw === 'direct' || modeRaw === 'auto'
+      ? modeRaw
+      : 'auto'
+  const proxyUrl = typeof src.proxyUrl === 'string' ? src.proxyUrl.trim() : ''
+  const bypass = typeof src.bypass === 'string' ? src.bypass.trim() : ''
+  return { mode, ...(proxyUrl ? { proxyUrl } : {}), ...(bypass ? { bypass } : {}) }
+}
+
+function proxyConfigFor(route: Route): ProxyConfig {
+  const net = configuredNetwork()
+  if (net.mode === 'direct') return { mode: 'direct' }
+  if (net.mode === 'system') return { mode: 'system' }
+  if (net.mode === 'custom') {
+    const uri = net.proxyUrl ? proxyUri(net.proxyUrl) : null
+    if (uri) {
+      return {
+        mode: 'fixed_servers',
+        proxyRules: uri,
+        proxyBypassRules: bypassRules(net.bypass ?? '')
+      }
+    }
+    return { mode: 'direct' }
+  }
+  const env = envProxy()
+  if (route === 'system') return { mode: 'system' }
+  if (env) return { mode: 'fixed_servers', proxyRules: env.rules, proxyBypassRules: env.bypass }
+  return { mode: 'direct' }
+}
+
+/**
+ * 动态重应用 config.network 到所有已创建的 Chromium 内存分区会话（deva-http-${route}-${i}），无需重启。
+ */
+export async function applyNetworkConfig(): Promise<void> {
+  routeByOrigin.clear()
+  if (USE_NODE) return
+  for (const [route, pPromise] of pools.entries()) {
+    try {
+      const p = await pPromise
+      const cfg = proxyConfigFor(route)
+      await Promise.all(p.sessions.map((ses) => ses.setProxy(cfg)))
+    } catch {
+      /* 分区尚未就绪或已销毁：下次创建时会自动读取最新配置 */
+    }
+  }
+}
+
 async function createPool(route: Route): Promise<Pool> {
   await app.whenReady()
-  const env = envProxy()
+  const cfg = proxyConfigFor(route)
   const sessions: Session[] = []
   for (let i = 0; i < POOL_SIZE; i++) {
     // 无 persist: 前缀 = 纯内存分区，不落盘。
     const ses = session.fromPartition(`deva-http-${route}-${i}`)
-    if (route === 'system') await ses.setProxy({ mode: 'system' })
-    else if (env) await ses.setProxy({ mode: 'fixed_servers', proxyRules: env.rules, proxyBypassRules: env.bypass })
-    else await ses.setProxy({ mode: 'direct' })
+    await ses.setProxy(cfg)
     sessions.push(ses)
   }
   return { sessions, next: 0 }
@@ -120,6 +172,11 @@ function envProxy(): { rules: string; bypass: string } | null {
   if ((!https && !http) || noProxy === '*') return (envCache = null)
   const rules = [https && `https=${https}`, http && `http=${http}`].filter(Boolean).join(';')
   return (envCache = { rules, bypass: bypassRules(noProxy) })
+}
+
+/** 代理地址 → Chromium 代理规则里的标准 URI（不收账号密码，故去掉）。 */
+export function normalizeProxyUrl(v: string): string | null {
+  return proxyUri(v)
 }
 
 /** 环境变量里的代理地址 → Chromium 代理规则里的一项（不收账号密码，故去掉）。 */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Brain, Cog, Globe, Info, Puzzle, Search, X } from 'lucide-react'
+import { Bell, Brain, Cog, Globe, Info, Puzzle, Search, Wifi, X } from 'lucide-react'
 import { useI18n } from '../i18n/i18n'
 import { useTheme } from '../theme/ThemeContext'
 import { readChatFontSize, saveChatFontSize, type ChatFontSize } from '../theme/chatFontSize'
@@ -10,7 +10,14 @@ import { setSessionViewPrefs, useSessionViewPrefs } from './SessionListProps'
 import { Segmented, Toggle } from './shell-common'
 import './devin-settings.css'
 
-export type DevinSettingsSection = 'general' | 'search' | 'models' | 'extensions' | 'about'
+export type DevinSettingsSection =
+  | 'general'
+  | 'notifications'
+  | 'search'
+  | 'models'
+  | 'extensions'
+  | 'network'
+  | 'about'
 
 /** 岛内全幅分组卡片式设置外壳（对齐 Devin Desktop Preferences）。 */
 export function DevinSettingsShell({
@@ -43,6 +50,7 @@ export function DevinSettingsShell({
       title: t('settings.groupPersonal'),
       items: [
         { id: 'general', icon: <Cog size={14} />, label: t('settings.general') },
+        { id: 'notifications', icon: <Bell size={14} />, label: t('settings.notificationsNav') },
         { id: 'search', icon: <Globe size={14} />, label: t('settings.searchNav') }
       ]
     },
@@ -51,6 +59,7 @@ export function DevinSettingsShell({
       items: [
         { id: 'models', icon: <Brain size={14} />, label: t('settings.models') },
         { id: 'extensions', icon: <Puzzle size={14} />, label: t('activity.extensions') },
+        { id: 'network', icon: <Wifi size={14} />, label: t('settings.networkDataNav') },
         { id: 'about', icon: <Info size={14} />, label: t('settings.about') }
       ]
     }
