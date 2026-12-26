@@ -1,5 +1,6 @@
 import { AlarmClock, Cog, PanelLeft, Plus, Smartphone, Users, X } from 'lucide-react'
 import { useI18n } from '../i18n/i18n'
+import { handleHeaderDoubleClick } from './shell-common'
 import type { RailTab } from './Rail'
 
 /**
@@ -61,7 +62,7 @@ export function DevinTopBar({
       : 'is-idle'
 
   return (
-    <header className="cf-topbar">
+    <header className="cf-topbar" onDoubleClick={handleHeaderDoubleClick}>
       <div className="cf-topbar__cluster">
         <button
           type="button"

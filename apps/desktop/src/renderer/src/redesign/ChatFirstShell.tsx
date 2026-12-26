@@ -418,9 +418,28 @@ export function ChatFirstShell(): React.JSX.Element {
     return () => off?.()
   }, [selectSession])
 
-  /** 与某身份发起新对话：新建空会话（首发落绑定，并快照该身份当时的偏好模型）→ 回到消息视图。 */
-  const startWith = (personaId: string): void => {
-    newSession(personaId, undefined, personas.find((p) => p.id === personaId)?.model)
+  /** 与某身份发起新对话：若已有未发送任何消息的同角色同工作区空白新对话则直接复用，避免列表堆积僵尸「新对话」。 */
+  const startWith = (personaId: string, focusRoot?: string | null): void => {
+    const persona = personas.find((p) => p.id === personaId)
+    const targetFocus = (focusRoot !== undefined ? focusRoot : persona?.workspace) || null
+    const isEmptyMatch = (s: SessionMeta): boolean =>
+      !s.archived &&
+      !s.parentId &&
+      !boundTaskSessions.has(s.id) &&
+      s.title === '' &&
+      !s.forkedFrom &&
+      !(s.members && s.members.length > 0) &&
+      !sessionStates[s.id]?.streaming &&
+      (s.personaId ?? defaultPersonaId) === personaId &&
+      (s.focusRoot || null) === targetFocus
+    const cur = railSessions.find((s) => s.id === currentSessionId)
+    const reuse = (cur && isEmptyMatch(cur) ? cur : railSessions.find(isEmptyMatch)) ?? null
+    if (reuse) {
+      selectSession(reuse.id)
+      setRailTab('chats')
+      return
+    }
+    newSession(personaId, focusRoot, persona?.model)
     setRailTab('chats')
   }
   /**
@@ -734,6 +753,10 @@ export function ChatFirstShell(): React.JSX.Element {
               onOpenThread={openThread}
               onOpenProfile={openProfile}
               onStartPersona={startWith}
+              onStartInWorkspace={(root) => {
+                const pid = defaultPersonaId ?? owner?.id
+                if (pid) startWith(pid, root)
+              }}
               onAddPersona={() => setEditor({ mode: 'create' })}
               onAddPersonaByChat={addPersonaByChat}
               onNewChatFromThread={newChatFromThread}

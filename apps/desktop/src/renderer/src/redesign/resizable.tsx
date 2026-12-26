@@ -23,6 +23,8 @@ export interface Layout {
   sessionCompact?: boolean
   /** 会话列表层级展示分叉子会话。 */
   sessionChildren?: boolean
+  /** 会话列表各分组折叠状态（key -> true 折叠 / false 展开）。 */
+  sessionCollapsed?: Record<string, boolean>
 }
 
 export const SIDEBAR_DEFAULT = 268

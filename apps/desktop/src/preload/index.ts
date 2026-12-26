@@ -680,6 +680,7 @@ const api = {
   window: {
     minimize: (): Promise<void> => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: (): Promise<void> => ipcRenderer.invoke('window:toggle-maximize'),
+    titleBarDoubleClick: (): Promise<void> => ipcRenderer.invoke('window:titlebar-double-click'),
     close: (): Promise<void> => ipcRenderer.invoke('window:close'),
     /** 窗口是否全屏（macOS 全屏时红绿灯隐藏，图标栏不再为它让位） */
     isFullScreen: (): Promise<boolean> => ipcRenderer.invoke('window:is-fullscreen'),

@@ -34,7 +34,7 @@ import {
 import { RewindModal } from './RewindModal'
 import { ForkLineageChip } from './ForkWidgets'
 import { useForkConversation } from './fork-chat'
-import { fill, useStableCallback } from './shell-common'
+import { fill, handleHeaderDoubleClick, useStableCallback } from './shell-common'
 import { ContextMenu } from './ContextMenu'
 import { type MemberEntry, MemberBar, type MemberWait, MemberAsks } from './MemberBar'
 import { TaskBar, TaskLogHead, MemberLogHead } from './TaskBar'
@@ -790,7 +790,7 @@ export function Conversation({
 
   const view = (
     <main className="cf-conv">
-      <div className="cf-conv__head">
+      <div className="cf-conv__head" onDoubleClick={handleHeaderDoubleClick}>
         {memberView ? (
           <MemberLogHead view={memberView} streaming={streaming} />
         ) : taskView ? (

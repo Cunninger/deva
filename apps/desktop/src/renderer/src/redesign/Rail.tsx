@@ -8,13 +8,12 @@ import {
   ArchiveRestore,
   ArrowLeft,
   ArrowUpToLine,
+  ChevronDown,
   ChevronRight,
   Cog,
   Folder,
   FolderMinus,
   GitBranch,
-  Globe,
-  Check,
   ListChecks,
   ListFilter,
   MessageCircle,
@@ -43,23 +42,24 @@ import {
   basename,
   DragBar,
   DEFAULT_PERSONA_ID,
-  useRelativeTime,
-  fill,
   useHoverMenu,
   Avatar
 } from './shell-common'
 import { type CtxEntry, ContextMenu } from './ContextMenu'
 import { ThreadSelectBar, useThreadBatch, useThreadSelect } from './ThreadSelect'
-import { ThreadForkBadge } from './ForkWidgets'
 import { useForkConversation } from './fork-chat'
 import { memberPersona } from './MemberBar'
-import { useDraftPreview } from './Composer'
 import {
   DevinThreadRow,
+  SECTION_DEFAULT_LIMIT,
+  SectionMoreToggle,
   SessionSearchCloseRow,
   SessionSectionHeader,
   SessionsHeader,
   buildSessionDisplaySections,
+  isSectionCollapsed,
+  sliceSectionItems,
+  toggleSectionCollapsed,
   useSessionViewPrefs
 } from './SessionListProps'
 
@@ -235,6 +235,7 @@ export function Rail({
   onOpenThread,
   onOpenProfile,
   onStartPersona,
+  onStartInWorkspace,
   onAddPersona,
   onAddPersonaByChat,
   onNewChatFromThread,
@@ -264,6 +265,8 @@ export function Rail({
   onOpenProfile: (id: string) => void
   /** 以该角色发起一条全新对话（复用 startWith）：角色行右键「开始对话」与搜索行「新建对话」浮层共用。 */
   onStartPersona: (id: string) => void
+  /** 在指定工作区分组下快捷新建对话（已预挂载目录）。 */
+  onStartInWorkspace?: (focusRoot: string) => void
   onAddPersona: () => void
   onAddPersonaByChat: () => void
   onNewChatFromThread: (id: string) => void
@@ -311,6 +314,22 @@ export function Rail({
   const viewPrefs = useSessionViewPrefs()
   const [attentionOnly, setAttentionOnly] = useState(false)
   const [chatSearchOpen, setChatSearchOpen] = useState(false)
+  const [expandedBranchParents, setExpandedBranchParents] = useState<Set<string>>(() => new Set())
+  const [showAllSections, setShowAllSections] = useState<Set<string>>(() => new Set())
+  const toggleBranchParent = (parentId: string): void =>
+    setExpandedBranchParents((prev) => {
+      const next = new Set(prev)
+      if (next.has(parentId)) next.delete(parentId)
+      else next.add(parentId)
+      return next
+    })
+  const toggleShowAllSection = (key: string): void =>
+    setShowAllSections((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
   // 右键归档的次数：每归档一次加一，NewChatMenu 据此在 + 右上角短暂亮一枚归档角标，提示去这里找回。
   const [archiveHint, setArchiveHint] = useState(0)
   // 各对话在内置浏览器里开着几个网页（对话行上打地球徽标）；整栏订阅一次，不让每行各自监听
@@ -484,8 +503,17 @@ export function Rail({
     })
   }, [liveSessions, personas, q, roleIds, folderKeys, attentionOnly, sessionStates])
   const sessionSections = useMemo(
-    () => buildSessionDisplaySections(ordered, viewPrefs, currentSessionId, t('cf.props.recent')),
-    [ordered, viewPrefs, currentSessionId, t]
+    () =>
+      buildSessionDisplaySections(
+        ordered,
+        viewPrefs.groupMode,
+        viewPrefs.revealChildren,
+        currentSessionId,
+        sessionStates,
+        expandedBranchParents,
+        t('cf.props.recent')
+      ),
+    [ordered, viewPrefs.groupMode, viewPrefs.revealChildren, currentSessionId, sessionStates, expandedBranchParents, t]
   )
   const defaultPersona = useMemo(
     () => personas.find((p) => p.id === DEFAULT_PERSONA_ID) ?? personas[0],
@@ -565,49 +593,130 @@ export function Rail({
     const ids = personas.map((p) => p.id)
     onReorderPersonas([id, ...ids.filter((x) => x !== id)])
   }
-  // 对话行（对话列表与已归档对话共用）：右键菜单记下是否已归档，菜单项随之不同。
-  const threadRow = (s: SessionMeta): React.JSX.Element => {
+  // Devin 风格对话行（主列表与已归档列表共用）。
+  const renderDevinRow = (
+    s: SessionMeta,
+    opts?: {
+      isChild?: boolean
+      hiddenBranchCount?: number
+      localBranchesOpen?: boolean
+      archived?: boolean
+    }
+  ): React.JSX.Element => {
     const owner = personas.find((p) => p.id === s.personaId)
-    // 成员的显示身份与是否在工作，一一对应（认不出身份的成员两边一起去掉）。
     const members = (s.members ?? [])
       .filter((m) => !m.removed)
-      .map((m) => ({ persona: memberPersona(m, personas, owner), working: !!sessionStates[m.sessionId]?.streaming }))
-      .filter((x): x is { persona: Persona; working: boolean } => !!x.persona)
+      .map((m) => memberPersona(m, personas, owner))
+      .filter((x): x is Persona => !!x)
+    const isArchived = !!opts?.archived || !!s.archived
     return (
-    <ThreadRow
-      key={s.id}
-      session={s}
-      owner={owner}
-      memberFaces={members.map((x) => x.persona)}
-      state={sessionStates[s.id]}
-      membersWorking={members.map((x) => x.working)}
-      browserPages={browserPages[s.id] ?? 0}
-      tasks={tasksBySession[s.id] ?? []}
-      active={s.id === currentSessionId}
-      titleGenerating={titleGeneratingIds.has(s.id)}
-      titleJustUpdated={titleJustUpdatedIds.has(s.id)}
-      picked={select.active ? select.selected.has(s.id) : undefined}
-      // 多选时点对话行是勾选 / 取消，不打开对话；右键出批量操作的菜单——右键的那条还没勾上就先勾上（同文件管理器）。
-      onClick={() => (select.active ? select.toggle(s.id) : onOpenThread(s.id))}
-      onContext={(e) => {
-        e.preventDefault()
-        if (select.active) {
-          if (!select.selected.has(s.id)) select.toggle(s.id)
-          setMenu({ x: e.clientX, y: e.clientY, kind: 'select' })
-          return
+      <DevinThreadRow
+        key={s.id}
+        session={s}
+        owner={owner}
+        memberFaces={members}
+        state={sessionStates[s.id]}
+        browserPages={browserPages[s.id] ?? 0}
+        tasks={tasksBySession[s.id] ?? []}
+        active={s.id === currentSessionId}
+        isChild={!!opts?.isChild}
+        compact={viewPrefs.compact}
+        hiddenBranchCount={opts?.hiddenBranchCount ?? 0}
+        localBranchesOpen={opts?.localBranchesOpen}
+        onToggleBranches={() => toggleBranchParent(s.id)}
+        archived={isArchived}
+        onQuickArchive={
+          isArchived
+            ? () => onUnarchiveThread(s.id)
+            : () => {
+                setArchiveHint((n) => n + 1)
+                onArchiveThread(s.id, s.title)
+              }
         }
-        setMenu({
-          x: e.clientX,
-          y: e.clientY,
-          kind: 'thread',
-          id: s.id,
-          title: s.title || '',
-          archived: !!s.archived
-        })
-      }}
-    />
+        titleGenerating={titleGeneratingIds.has(s.id)}
+        titleJustUpdated={titleJustUpdatedIds.has(s.id)}
+        picked={select.active ? select.selected.has(s.id) : undefined}
+        onClick={() => (select.active ? select.toggle(s.id) : onOpenThread(s.id))}
+        onContext={(e) => {
+          e.preventDefault()
+          if (select.active) {
+            if (!select.selected.has(s.id)) select.toggle(s.id)
+            setMenu({ x: e.clientX, y: e.clientY, kind: 'select' })
+            return
+          }
+          setMenu({
+            x: e.clientX,
+            y: e.clientY,
+            kind: 'thread',
+            id: s.id,
+            title: s.title || '',
+            archived: isArchived
+          })
+        }}
+      />
     )
   }
+
+  // 筛选浮层菜单（新会话搜索栏复用）。
+  const filterMenuEl =
+    tab === 'chats' && !archiveView && filterOptions ? (
+      <div className="select-menu cf-filter" role="menu" aria-label={t('cf.filter')}>
+        <div className="select-menu__group">{t('cf.filterRoles')}</div>
+        {filterOptions.roles.map(({ persona: p, n }) => {
+          const on = roleIds.includes(p.id)
+          return (
+            <button
+              key={p.id}
+              className={`select-menu__opt cf-filter__opt${on ? ' is-on' : ''}${!n && !on ? ' is-dim' : ''}`}
+              role="menuitemcheckbox"
+              aria-checked={on}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => toggleFilter('role', p.id)}
+            >
+              <span className="select-ava">
+                <PersonaFace seed={p.id} spec={parseAvatarSpec(p.avatar)} image={p.avatarImage} />
+              </span>
+              <span className="select-menu__main">
+                <span className="select-menu__name">{p.name}</span>
+              </span>
+              <span className="cf-filter__count">{n}</span>
+            </button>
+          )
+        })}
+        {filterOptions.folders.length > 0 && (
+          <>
+            <div className="select-menu__sep" />
+            <div className="select-menu__group">{t('cf.filterFolders')}</div>
+            {filterOptions.folders.map(({ key, name, hint, n }) => {
+              const on = folderKeys.includes(key)
+              return (
+                <button
+                  key={key || '\0'}
+                  className={`select-menu__opt cf-filter__opt${on ? ' is-on' : ''}${!n && !on ? ' is-dim' : ''}`}
+                  role="menuitemcheckbox"
+                  aria-checked={on}
+                  title={key || undefined}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => toggleFilter('folder', key)}
+                >
+                  <span className="cf-filter__icon">
+                    {key === NO_FOLDER ? <FolderMinus size={15} /> : <Folder size={15} />}
+                  </span>
+                  <span className="select-menu__main">
+                    <span className="select-menu__name">
+                      {name}
+                      {hint && <span className="cf-filter__hint"> · {hint}</span>}
+                    </span>
+                  </span>
+                  <span className="cf-filter__count">{n}</span>
+                </button>
+              )
+            })}
+          </>
+        )}
+      </div>
+    ) : null
+
   return (
     <aside
       ref={asideRef}
@@ -629,17 +738,23 @@ export function Rail({
             attentionCount={attentionCount}
             attentionOnly={attentionOnly}
             onToggleAttention={() => setAttentionOnly((v) => !v)}
-            searchOpen={chatSearchOpen || !!query}
+            searchOpen={chatSearchOpen || !!query || filters.length > 0}
             onToggleSearch={() => {
-              if (chatSearchOpen) {
+              if (chatSearchOpen || query || filters.length > 0) {
                 setChatSearchOpen(false)
                 setQuery('')
+                clearFilters()
               } else {
                 setChatSearchOpen(true)
               }
             }}
             prefs={viewPrefs}
             defaultPersonaName={defaultPersona?.name ?? ''}
+            archivedCount={archivedSessions.length}
+            onOpenArchive={() => {
+              setFilterOpen(false)
+              setArchiveView(true)
+            }}
             onQuickNew={() => {
               const pid = defaultPersona?.id
               if (pid) startFresh(() => onStartPersona(pid))
@@ -649,6 +764,7 @@ export function Rail({
                 personas={personas}
                 archivedCount={archivedSessions.length}
                 archiveHint={archiveHint}
+                compactTrigger
                 onStart={(id) => startFresh(() => onStartPersona(id))}
                 onOpenArchive={() => {
                   setFilterOpen(false)
@@ -657,14 +773,20 @@ export function Rail({
               />
             }
           />
-          {(chatSearchOpen || !!query) && (
+          {(chatSearchOpen || !!query || filters.length > 0) && (
             <SessionSearchCloseRow
               value={query}
               onChange={setQuery}
               onClose={() => {
                 setQuery('')
+                clearFilters()
                 setChatSearchOpen(false)
               }}
+              filterCount={filters.length}
+              filterTitle={filters.length ? filterLines.join('\n') : t('cf.filter')}
+              filterOpen={filterOpen}
+              onToggleFilter={() => setFilterOpen((o) => !o)}
+              filterMenu={filterMenuEl}
             />
           )}
         </>
@@ -816,7 +938,7 @@ export function Rail({
       {/* 角色 tab：角色为空只会是还没加载完（默认角色 Deva 删不掉），先留空，不落到「未找到匹配项」。 */}
       <div className="cf-list" ref={listRef}>
         {tab === 'chats' && archiveView ? (
-          archivedSessions.map(threadRow)
+          archivedSessions.map((s) => renderDevinRow(s, { archived: true }))
         ) : tab === 'chats' ? (
           ordered.length === 0 ? (
             <div className="cf-empty">
@@ -834,53 +956,52 @@ export function Rail({
               )}
             </div>
           ) : (
-            sessionSections.map((section) => (
-              <div key={section.key} className={viewPrefs.groupMode === 'workspace' ? 'cf-sgroup' : undefined}>
-                {viewPrefs.groupMode === 'workspace' && <SessionSectionHeader section={section} />}
-                {section.items.map(({ session: s, isChild, hiddenBranchCount }) => {
-                  const owner = personas.find((p) => p.id === s.personaId)
-                  const members = (s.members ?? [])
-                    .filter((m) => !m.removed)
-                    .map((m) => memberPersona(m, personas, owner))
-                    .filter((x): x is Persona => !!x)
-                  return (
-                    <DevinThreadRow
-                      key={s.id}
-                      session={s}
-                      owner={owner}
-                      memberFaces={members}
-                      state={sessionStates[s.id]}
-                      browserPages={browserPages[s.id] ?? 0}
-                      tasks={tasksBySession[s.id] ?? []}
-                      active={s.id === currentSessionId}
-                      isChild={isChild}
-                      compact={viewPrefs.compact}
-                      hiddenBranchCount={hiddenBranchCount}
-                      titleGenerating={titleGeneratingIds.has(s.id)}
-                      titleJustUpdated={titleJustUpdatedIds.has(s.id)}
-                      picked={select.active ? select.selected.has(s.id) : undefined}
-                      onClick={() => (select.active ? select.toggle(s.id) : onOpenThread(s.id))}
-                      onContext={(e) => {
-                        e.preventDefault()
-                        if (select.active) {
-                          if (!select.selected.has(s.id)) select.toggle(s.id)
-                          setMenu({ x: e.clientX, y: e.clientY, kind: 'select' })
-                          return
-                        }
-                        setMenu({
-                          x: e.clientX,
-                          y: e.clientY,
-                          kind: 'thread',
-                          id: s.id,
-                          title: s.title || '',
-                          archived: !!s.archived
-                        })
-                      }}
+            sessionSections.map((section) => {
+              const isFiltering = !!q || attentionOnly || filters.length > 0
+              const showHead = viewPrefs.groupMode === 'workspace'
+              const sectionCollapsed =
+                showHead &&
+                !isFiltering &&
+                isSectionCollapsed(section, viewPrefs.collapsedSections)
+              const expandedAll = showAllSections.has(section.key)
+              const { visible, hiddenCount } = sliceSectionItems(
+                section.items,
+                currentSessionId,
+                expandedAll,
+                isFiltering
+              )
+              return (
+                <div key={section.key} className={showHead ? 'cf-sgroup' : undefined}>
+                  {showHead && (
+                    <SessionSectionHeader
+                      section={section}
+                      collapsed={sectionCollapsed}
+                      onToggle={() => toggleSectionCollapsed(section.key, sectionCollapsed)}
+                      onNewInWorkspace={
+                        onStartInWorkspace
+                          ? (root) => startFresh(() => onStartInWorkspace(root))
+                          : undefined
+                      }
                     />
-                  )
-                })}
-              </div>
-            ))
+                  )}
+                  {!sectionCollapsed && (
+                    <>
+                      {visible.map(({ session: s, isChild, hiddenBranchCount, localBranchesOpen }) =>
+                        renderDevinRow(s, { isChild, hiddenBranchCount, localBranchesOpen })
+                      )}
+                      {!isFiltering && (hiddenCount > 0 || (expandedAll && section.items.length > SECTION_DEFAULT_LIMIT)) && (
+                        <SectionMoreToggle
+                          hiddenCount={hiddenCount}
+                          showAll={expandedAll}
+                          total={section.items.length}
+                          onToggle={() => toggleShowAllSection(section.key)}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })
           )
         ) : personas.length === 0 ? null : shownPersonas.length === 0 ? (
           <div className="cf-empty">{t('cf.searchNoResults')}</div>
@@ -1052,6 +1173,7 @@ function NewChatMenu({
   personas,
   archivedCount,
   archiveHint,
+  compactTrigger,
   onStart,
   onOpenArchive
 }: {
@@ -1059,6 +1181,8 @@ function NewChatMenu({
   archivedCount: number
   /** 右键归档的次数（Rail 每归档一次加一）；变化时在 + 右上角短暂亮归档角标。 */
   archiveHint: number
+  /** 新版侧栏右侧角色菜单使用 ⌄，避免与左侧「+ 新建对话」重复出现两个 +。 */
+  compactTrigger?: boolean
   onStart: (personaId: string) => void
   onOpenArchive: () => void
 }): React.JSX.Element {
@@ -1104,13 +1228,13 @@ function NewChatMenu({
     <div className="cf-addmenu" {...hoverProps}>
       <button
         className="cf-rail__addbtn"
-        title={t('cf.newChat')}
-        aria-label={t('cf.newChat')}
+        title={t(compactTrigger ? 'cf.switchPersona' : 'cf.newChat')}
+        aria-label={t(compactTrigger ? 'cf.switchPersona' : 'cf.newChat')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={show}
       >
-        <Plus size={16} />
+        {compactTrigger ? <ChevronDown size={14} /> : <Plus size={16} />}
       </button>
       <span ref={badgeRef} className={`cf-addmenu__badge${hinting ? ' is-on' : ''}`} aria-hidden="true">
         <Archive size={10} strokeWidth={2.6} />
@@ -1267,154 +1391,6 @@ export function GroupFace({
       })}
       {dot && <span className="cf-ava__dot" aria-hidden="true" />}
     </span>
-  )
-}
-
-function ThreadRow({
-  session,
-  owner,
-  memberFaces,
-  state,
-  membersWorking,
-  browserPages,
-  tasks,
-  active,
-  titleGenerating,
-  titleJustUpdated,
-  picked,
-  onClick,
-  onContext
-}: {
-  /** 多选时这一行是否勾上；不在多选状态为 undefined（不画勾选框）。 */
-  picked?: boolean
-  session: SessionMeta
-  owner?: Persona
-  /** 成员的显示身份（未移除的，按加入先后）：有成员时头像换成群组头像（GroupFace）。 */
-  memberFaces: Persona[]
-  state?: SessionLiveState
-  /** 与 memberFaces 一一对应：这位成员是否正在工作（群组头像里谁在工作谁变星芒）。定时任务不算。 */
-  membersWorking: boolean[]
-  /** 这个对话在内置浏览器里开着几个网页（>0 时标题旁打地球徽标）。 */
-  browserPages: number
-  /** 绑定在这个对话上的定时任务（>0 时打闹钟徽标，悬停列出任务名）。 */
-  tasks: TaskRecord[]
-  active: boolean
-  titleGenerating?: boolean
-  titleJustUpdated?: boolean
-  onClick: () => void
-  onContext: (e: React.MouseEvent) => void
-}): React.JSX.Element {
-  const { t } = useI18n()
-  const rel = useRelativeTime()
-  const draft = useDraftPreview(session.id)
-  // 任务独占会话（sessionId = `task-…`）：行上打一枚静态「⏰ 定时」徽标以区别普通对话。
-  // 「有新运行未读」（state.unread）与待你处理（state.attention）都在头像右上角打红点。
-  const isTask = session.id.startsWith('task-')
-  // 有项目成员（协作者）：头像换成群组头像（堆叠 / 三角 / 四宫格），悬停列出成员名。
-  const members = (session.members ?? []).filter((m) => !m.removed)
-  return (
-    <button
-      // 多选时不标「当前对话」，行底色只表示勾没勾上。
-      className={`cf-thread${picked === undefined ? (active ? ' is-active' : '') : picked ? ' is-picked' : ''}`}
-      role={picked === undefined ? undefined : 'checkbox'}
-      aria-checked={picked}
-      onClick={onClick}
-      onContextMenu={onContext}
-    >
-      {/* 对话中（streaming）→ 头像底板变成星芒并转动；有新消息 / 待你处理 → 右上角红点。
-          正在查看的对话不打红点（内容就在眼前），已归档的也不打（归档即不再提醒）。 */}
-      <span className="cf-thread__face">
-        {memberFaces.length > 0 ? (
-          <GroupFace
-            people={owner ? [owner, ...memberFaces] : memberFaces}
-            working={owner ? [!!state?.streaming, ...membersWorking] : membersWorking}
-            dot={!active && !session.archived && (state?.attention || state?.unread)}
-            title={fill(t('cf.member.threadBadge'), {
-              n: String(members.length),
-              names: members.map((m) => m.name).join(t('cf.member.nameSep'))
-            })}
-          />
-        ) : (
-          <Avatar
-            persona={owner}
-            size={38}
-            busy={state?.streaming}
-            attention={!active && !session.archived && state?.attention}
-            unread={!active && !session.archived && state?.unread}
-          />
-        )}
-        {/* 多选的勾选框：压在头像右下角，不挤占行内布局，进出多选时列表不跳。 */}
-        {picked !== undefined && (
-          <span className="cf-thread__pick" aria-hidden="true">
-            {picked && <Check size={11} strokeWidth={3} />}
-          </span>
-        )}
-      </span>
-      <div className="cf-thread__main">
-        {/* 上：对话标题与时间（主视觉，醒目显示对话内容）；下：角色名，挂了文件夹则换成文件夹名（悬停看完整路径，角色看头像）。 */}
-        <div className="cf-thread__top">
-          {titleGenerating ? (
-            <span className="cf-thread__title is-generating" title={t('cf.generatingTitle')}>
-              <Sparkles className="cf-thread__title-spark" size={12} aria-hidden="true" />
-              <span className="cf-thread__title-text">
-                {session.title || t('cf.generatingTitle')}
-              </span>
-            </span>
-          ) : (
-            <span className={`cf-thread__title${titleJustUpdated ? ' is-updated' : ''}`}>
-              {session.title || t('chat.untitled')}
-            </span>
-          )}
-          <span className="cf-thread__time">{rel(session.updatedAt)}</span>
-        </div>
-        {/* 下行：左边是角色名 / 文件夹名 / 草稿，右边是状态图标，与上方时间右缘对齐（右侧一列：上时间、下状态）。 */}
-        <div className="cf-thread__sub">
-          {/* 这个会话里有没发出的内容（且不是正在看的会话）：下行换成红色「[草稿]」+ 内容开头，提醒切回去接着写。 */}
-          {draft && !active ? (
-            <div className="cf-thread__owner">
-              <span className="cf-thread__draft">{t('cf.draftTag')}</span>
-              {draft}
-            </div>
-          ) : session.focusRoot ? (
-            <div className="cf-thread__owner cf-thread__owner--ws" title={session.focusRoot}>
-              <Folder size={11} />
-              <span className="cf-thread__wsname">{basename(session.focusRoot)}</span>
-            </div>
-          ) : (
-            <div className="cf-thread__owner">{owner?.name ?? ''}</div>
-          )}
-          {(isTask || tasks.length > 0 || browserPages > 0 || !!session.forkedFrom) && (
-            <span className="cf-thread__badges">
-              {session.forkedFrom && <ThreadForkBadge forkedFrom={session.forkedFrom} />}
-              {(isTask || tasks.length > 0) && (
-                <span
-                  className="cf-thread__badge"
-                  title={
-                    tasks.length
-                      ? fill(t('cf.task.threadBadge'), {
-                          n: String(tasks.length),
-                          names: tasks.map((x) => x.title).join(t('cf.member.nameSep'))
-                        })
-                      : t('cf.tabTasks')
-                  }
-                >
-                  <AlarmClock size={13} />
-                </span>
-              )}
-              {/* 开着内置浏览器的网页。地球是满圆，比闹钟显大，缩 1px 让两者观感一致 */}
-              {browserPages > 0 && (
-                <span
-                  className="cf-thread__badge"
-                  title={t('browser.threadBadge').replace('{n}', String(browserPages))}
-                >
-                  <Globe size={12} />
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-      </div>
-    </button>
   )
 }
 

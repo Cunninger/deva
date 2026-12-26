@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, nativeTheme, Tray, Menu } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, nativeTheme, systemPreferences, Tray, Menu } from 'electron'
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -331,6 +331,18 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())
   ipcMain.handle('window:toggle-maximize', () => {
     if (!mainWindow) return
+    mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize()
+  })
+  ipcMain.handle('window:titlebar-double-click', () => {
+    if (!mainWindow || mainWindow.isFullScreen()) return
+    if (process.platform === 'darwin') {
+      const action = systemPreferences.getUserDefault('AppleActionOnDoubleClick', 'string')
+      if (action === 'Minimize') {
+        mainWindow.minimize()
+        return
+      }
+      if (action === 'None') return
+    }
     mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize()
   })
   ipcMain.handle('window:close', () => mainWindow?.close())

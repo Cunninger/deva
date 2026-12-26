@@ -40,8 +40,14 @@ export function clipName(s: string, max = 20): string {
  * 无对话头的中列界面（快速开启 / 角色空态 / 资料卡）共用的顶部拖拽把手：一条透明、与原生标题栏同高的
  * 窗口拖拽区，补上这些界面缺失的顶部拖拽（对话视图已由 .cf-conv__head 承担）。纯装饰、无交互。
  */
+export function handleHeaderDoubleClick(e: React.MouseEvent): void {
+  const target = e.target as HTMLElement | null
+  if (target?.closest('button, input, textarea, select, a, [role="tab"], [role="menu"], [role="dialog"]')) return
+  void window.deva.window.titleBarDoubleClick()
+}
+
 export function DragBar(): React.JSX.Element {
-  return <div className="cf-dragbar" aria-hidden="true" />
+  return <div className="cf-dragbar" aria-hidden="true" onDoubleClick={handleHeaderDoubleClick} />
 }
 
 export const IS_MAC = window.deva.platform === 'darwin'

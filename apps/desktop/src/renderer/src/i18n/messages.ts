@@ -1199,6 +1199,11 @@ const zhCN: MessageTree = {
       revealChildren: '层级显示分叉',
       hiddenBranches: '{n} 条分叉已折叠'
     },
+    sectionNewInWs: '在此工作区新建对话',
+    sectionShowMore: '展开其余 {n} 条对话',
+    sectionShowLess: '收起较早对话',
+    collapseBranches: '收起分支',
+    switchPersona: '选择角色新建对话',
     clearSearch: '清除搜索和筛选',
     archive: '归档',
     unarchive: '移回对话列表',
@@ -2929,6 +2934,11 @@ const en: MessageTree = {
       revealChildren: 'Reveal child sessions',
       hiddenBranches: '{n} forked branches hidden'
     },
+    sectionNewInWs: 'New chat in this workspace',
+    sectionShowMore: 'Show {n} older chats',
+    sectionShowLess: 'Show fewer',
+    collapseBranches: 'Hide branches',
+    switchPersona: 'New chat with persona…',
     clearSearch: 'Clear search and filters',
     archive: 'Archive',
     unarchive: 'Move back to chats',
