@@ -489,8 +489,12 @@ export function SessionSectionHeader({
         aria-expanded={!collapsed}
         onClick={onToggle}
       >
-        <ChevronRight className="cf-sgroup__chev" size={12} aria-hidden="true" />
-        {section.kind === 'workspace' ? <Folder size={12} /> : <Clock size={12} />}
+        <ChevronRight className="cf-sgroup__chev" size={14} aria-hidden="true" />
+        {section.kind === 'workspace' ? (
+          <Folder className="cf-sgroup__icon" size={15} />
+        ) : (
+          <Clock className="cf-sgroup__icon" size={15} />
+        )}
         <span className="cf-sgroup__name">{section.label}</span>
         {collapsed && (section.hasAttention || section.hasStreaming) && (
           <span
@@ -511,7 +515,7 @@ export function SessionSectionHeader({
             onNewInWorkspace(section.focusRoot!)
           }}
         >
-          <Plus size={12} />
+          <Plus size={14} />
         </button>
       )}
     </div>
