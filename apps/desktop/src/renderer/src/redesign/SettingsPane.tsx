@@ -27,6 +27,7 @@ import { Select } from '../components/Select'
 import { PersonaFace, parseAvatarSpec } from '../components/humation'
 import { ModelSettings } from '../features/settings/ModelSettings'
 import { SearchSettings } from './SearchSettings'
+import { ShortcutsSettings } from './ShortcutsSettings'
 import { DevinGeneralSettings, DevinSettingsShell, type DevinSettingsSection } from './DevinSettingsShell'
 import { clipName, IS_MAC, AvatarStack, Toggle } from './shell-common'
 
@@ -48,6 +49,7 @@ export function Settings({ initial, onClose }: { initial?: SettingsInit; onClose
       onClose={onClose}
     >
       {section === 'general' && <DevinGeneralSettings />}
+      {section === 'shortcuts' && <ShortcutsSettings />}
       {section === 'search' && <SearchSettings />}
       {section === 'models' && <ModelSettings />}
       {section === 'extensions' && <ExtensionsPane initialOpen={extTarget} />}

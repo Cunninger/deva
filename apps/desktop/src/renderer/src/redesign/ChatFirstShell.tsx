@@ -39,6 +39,7 @@ import { type SettingsInit, Settings } from './SettingsPane'
 import { useSideChatController } from './SideChatPane'
 import { PreviewProvider } from '../features/preview/PreviewContext'
 import { RightSideDock } from './ArtifactPreviewPane'
+import { CommandPalette } from './CommandPalette'
 
 /**
  * 「对话优先」外壳（已接真实 store）。
@@ -218,6 +219,7 @@ export function ChatFirstShell(): React.JSX.Element {
    */
   const [tasksTarget, setTasksTarget] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   // 打开设置时落在哪一页（资料卡的「能力」直达设置 › 扩展，可直接进某项详情）。
   const [settingsInit, setSettingsInit] = useState<SettingsInit>({})
   const openSettings = (init: SettingsInit = {}): void => {
@@ -645,6 +647,94 @@ export function ChatFirstShell(): React.JSX.Element {
   const topSessionTitle = currentMeta?.title || t('chat.untitled')
   const topSessionState = sessionStates[memberOf ? memberOf.parent.id : currentSessionId]
 
+  const toggleSidebarCommand = (): void => {
+    if (settingsOpen) setSettingsOpen(false)
+    if (railTab !== 'chats') setRailTab('chats')
+    else setCollapsed(!listCollapsed)
+  }
+
+  const startNewChatCommand = (): void => {
+    setSettingsOpen(false)
+    const pid = owner?.id ?? defaultPersonaId
+    if (pid) startWith(pid)
+  }
+
+  const focusSessionSearch = (): void => {
+    setSettingsOpen(false)
+    setRailTab('chats')
+    if (listCollapsed) setCollapsed(false)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLInputElement>('.cf-search__input')
+        el?.focus()
+        el?.select()
+      })
+    })
+  }
+
+  const commandHandlersRef = useRef({
+    togglePalette: () => setPaletteOpen((v) => !v),
+    openSettings: () => openSettings(),
+    newChat: startNewChatCommand,
+    toggleSidebar: toggleSidebarCommand
+  })
+  commandHandlersRef.current = {
+    togglePalette: () => setPaletteOpen((v) => !v),
+    openSettings: () => openSettings(),
+    newChat: startNewChatCommand,
+    toggleSidebar: toggleSidebarCommand
+  }
+
+  // 全局快捷指令：⌘K / Ctrl+K 命令面板、⌘, / Ctrl+, 设置、⌘N / Ctrl+N 新建对话。
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const mod = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey
+      if (!mod) return
+      if (e.code === 'KeyK') {
+        e.preventDefault()
+        commandHandlersRef.current.togglePalette()
+      } else if (e.code === 'Comma' || e.key === ',') {
+        e.preventDefault()
+        commandHandlersRef.current.openSettings()
+      } else if (e.code === 'KeyN') {
+        e.preventDefault()
+        commandHandlersRef.current.newChat()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // 订阅原生菜单 / 主进程下发的 app:command 事件。
+  // NOTE for integrator: remove temporary `(window.deva as any).system` cast once `swarm/desktop-shell` merges.
+  useEffect(() => {
+    const onAppCommand = (window.deva as any)?.system?.onAppCommand as
+      | ((cb: (cmd: string) => void) => (() => void) | undefined)
+      | undefined
+    if (typeof onAppCommand !== 'function') return
+    const off = onAppCommand((cmd) => {
+      switch (cmd) {
+        case 'new-chat':
+          commandHandlersRef.current.newChat()
+          break
+        case 'open-settings':
+          commandHandlersRef.current.openSettings()
+          break
+        case 'open-command-palette':
+          commandHandlersRef.current.togglePalette()
+          break
+        case 'toggle-sidebar':
+          commandHandlersRef.current.toggleSidebar()
+          break
+        default:
+          break
+      }
+    })
+    return () => {
+      if (typeof off === 'function') off()
+    }
+  }, [])
+
   return (
     <div
       className={`cf-shell${IS_MAC ? ' is-mac' : ''}${trafficLights ? ' has-traffic-lights' : ''}`}
@@ -875,6 +965,26 @@ export function ChatFirstShell(): React.JSX.Element {
         </div>
       </div>
 
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        sessions={railSessions}
+        personas={personas}
+        currentSessionId={currentSessionId}
+        boundTaskSessions={boundTaskSessions}
+        onNewChat={startNewChatCommand}
+        onStartPersona={(pid) => {
+          setSettingsOpen(false)
+          startWith(pid)
+        }}
+        onSelectSession={(sid) => {
+          setSettingsOpen(false)
+          openThread(sid)
+        }}
+        onToggleSidebar={toggleSidebarCommand}
+        onOpenSettings={(sec) => openSettings(sec ? { section: sec } : {})}
+        onSearchSessions={focusSessionSearch}
+      />
       {editor && <PersonaEditor initial={editor} onClose={() => setEditor(null)} />}
       {/* 从任务对话标题栏「编辑任务」打开的表单（同管理页）。不显示运行方式：这里是从某个对话进来的，改到别的对话后
           「返回」就会回到那个对话；运行方式到定时任务页里改。 */}

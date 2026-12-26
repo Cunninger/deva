@@ -41,6 +41,7 @@ import { type AttachKind, type SendAttachment, useChatState, useChatActions } fr
 import { rolesAllow, useExtensions } from '../store/extensions'
 import { NEW_MEMBER_TOKENS } from '../../../shared/mention'
 import { useI18n } from '../i18n/i18n'
+import { isSendShortcut, useSendKeyMode } from '../theme/sendKeyMode'
 import { useToast } from '../components/ToastProvider'
 import {
   COMPOSER_DEFAULT,
@@ -325,6 +326,7 @@ export const Composer = memo(function Composer({
   onPrefillConsumed: () => void
 }): React.JSX.Element {
   const { t, locale } = useI18n()
+  const sendKeyMode = useSendKeyMode()
   const { skills: allSkills } = useExtensions()
   // 本对话角色能用的技能（已启用、且可用角色含该角色；内置恒可用）——同主进程的过滤，/ 联想与上色只认它们。
   const ownerId = roleId ?? owner?.id ?? DEFAULT_PERSONA_ID
@@ -690,9 +692,8 @@ export const Composer = memo(function Composer({
   }
 
   const onKey = (key: ComposerKey, e: KeyboardEvent, ctx: ComposerKeyContext): boolean => {
-    const plain = !e.shiftKey && !e.ctrlKey && !e.altKey
-    const plainNoMeta = plain && !e.metaKey
-    // 「/ 指令」联想打开时这几个键先归联想；其余（含 Shift+Enter 换行）照旧落到输入框。
+    const plain = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+    // 「/ 指令」联想打开时这几个键先归联想；其余（含换行键）照旧落到输入框。
     if (slashOpen) {
       if (plain && (key === 'down' || key === 'up')) {
         e.preventDefault()
@@ -717,7 +718,7 @@ export const Composer = memo(function Composer({
     }
     // 引用卡片键盘交互（组字期间已在 composer-editor 层过滤）：
     // 空输入按 Backspace / Delete 直接移除引用；非空且光标折叠在开头按 Backspace / ArrowUp（联想未开）选中引用卡片。
-    if (quote && plainNoMeta) {
+    if (quote && plain) {
       if ((key === 'backspace' || key === 'delete') && ctx.empty) {
         e.preventDefault()
         setQuote('')
@@ -741,7 +742,7 @@ export const Composer = memo(function Composer({
       lastEscRef.current = now
       return false
     }
-    if (key !== 'enter' || !plain) return false // 其余交给编辑器（Shift+Enter 换行）
+    if (key !== 'enter' || !isSendShortcut(e, sendKeyMode)) return false // 其余交给编辑器（插入换行）
     e.preventDefault()
     submit()
     return true
