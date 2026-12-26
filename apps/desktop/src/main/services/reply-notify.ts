@@ -1,5 +1,6 @@
 import { Notification, type BrowserWindow } from 'electron'
 import { getConfig } from './config'
+import { getNotifyPrefs } from './notify-prefs'
 
 /**
  * 回复提醒：一轮对话结束、或中途停下来等用户处理时，若用户此刻没在看 Deva，弹一条系统通知；
@@ -39,7 +40,8 @@ function show(
   if (current && !current.isDestroyed() && current.isFocused()) return
   try {
     if (!Notification.isSupported()) return
-    const n = new Notification({ title: title || 'Zephyr', body })
+    const { sound } = getNotifyPrefs()
+    const n = new Notification({ title: title || 'Zephyr', body, silent: !sound })
     live.add(n)
     n.on('close', () => live.delete(n))
     n.on('click', () => {
@@ -66,6 +68,7 @@ export function notifyReplyDone(
   getWindow: () => BrowserWindow | null,
   opts: { sessionId: string; title: string; text: string; error?: string }
 ): void {
+  if (!getNotifyPrefs().replyDone) return
   const en = isEn()
   let body: string
   if (opts.error !== undefined) {
@@ -100,6 +103,7 @@ export function notifyNeedsInput(
   getWindow: () => BrowserWindow | null,
   opts: { sessionId: string; title: string; input: PendingInput }
 ): void {
+  if (!getNotifyPrefs().needsInput) return
   const en = isEn()
   const { input } = opts
   let body: string

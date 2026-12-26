@@ -10,6 +10,9 @@ import {
   unregisterDesktopShortcuts
 } from './services/desktop-system'
 import { initAppMenu, refreshAppMenu } from './services/app-menu'
+import { registerNotificationsIpc } from './services/notify-prefs'
+import { registerNetworkIpc } from './services/network-settings'
+import { registerDataBackupIpc } from './services/data-backup'
 import { getAppIcon, getTrayIcon } from './services/tray-icon'
 import { registerWorkspaceIpc } from './services/workspace'
 import { registerSecretsIpc } from './services/secrets'
@@ -381,6 +384,11 @@ if (!app.requestSingleInstanceLock()) {
       refreshTrayMenu()
     }
   })
+
+  // 通知偏好、网络/代理、数据目录与无密钥备份恢复
+  registerNotificationsIpc()
+  registerNetworkIpc()
+  registerDataBackupIpc(() => mainWindow)
 
   // 工作区文件服务（打开文件夹 / 读目录 / 读写文件）
   registerWorkspaceIpc(() => mainWindow)
