@@ -44,3 +44,7 @@ feat: 新增回复完成与等待输入的系统通知 / add system notification
 - **改写会话历史的操作**（删轮、压缩、回滚、开始回合）要先检查 `historyLocked()`。
 - **配置类文件写盘**用 `writeFileAtomic()`（`main/services/atomic-write.ts`）。
 - **渲染层**：外壳的新功能单独建文件放进 `renderer/src/redesign/`，`ChatFirstShell.tsx` 只负责组合；读对话状态时用范围最小的 `useChatActions` / `useChatState` / `useChatStream`。
+
+## 视觉与形象选型
+
+- 遇到 UI 风格、应用图标、角色头像等视觉或形象设计需求时，先结合绘图模型与矢量方案生成可交互的多方案可视化挑选面板（含真实界面比例预览与候选编号），待用户选定编号后再实装进代码。

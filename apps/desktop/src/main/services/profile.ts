@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { join } from 'path'
 import { clearAvatarImage, readAvatarImage, writeAvatarImage } from './avatar-image'
 import { getConfig, getDevaHome, setConfig } from './config'
+import { DEFAULT_AVATAR_USER } from './default-avatars'
 
 /**
  * 本机用户资料（个人资料面板）：目前只有头像。
@@ -21,7 +22,7 @@ const IMAGE_NAME = 'avatar'
 const AVATAR_SPEC_MAX = 4096
 /** 默认用户头像（首次安装 / 从未配置时）：与默认角色的 avatar 同为 Humation spec JSON（见 default-personas.ts）。 */
 const DEFAULT_USER_AVATAR =
-  '{"selections":{"head":"hm1-p-000004","body":"hm1-p-000028","bottom":"hm1-p-000037","item":"hm1-p-000062","glasses":"hm1-p-000058"},"colors":{"stroke":"000000","hair":"B0B0B0","skin":"FFE0BD","clothes":"2D2D2D","bottom":"000000"},"background":"0D8CE9"}'
+  '{"selections":{"head":"hm1-p-000004","body":"hm1-p-000028","bottom":"hm1-p-000037","item":"hm1-p-000062","glasses":"hm1-p-000058"},"colors":{"stroke":"000000","hair":"B0B0B0","skin":"FFE0BD","clothes":"2D2D2D","bottom":"000000"},"background":"16181E"}'
 
 function profileDir(): string {
   return join(getDevaHome(), 'profile')
@@ -33,10 +34,13 @@ function profileSection(): Record<string, unknown> {
 }
 
 export function getProfile(): UserProfile {
-  const avatar = profileSection().avatar
+  const sec = profileSection()
+  const avatar = sec.avatar
+  const diskImg = readAvatarImage(profileDir(), IMAGE_NAME)
+  const avatarImage = diskImg || (sec.customSpecOnly === true ? '' : DEFAULT_AVATAR_USER)
   return {
     avatar: typeof avatar === 'string' && avatar ? avatar : DEFAULT_USER_AVATAR,
-    avatarImage: readAvatarImage(profileDir(), IMAGE_NAME)
+    avatarImage
   }
 }
 
@@ -56,8 +60,17 @@ export function registerProfileIpc(): void {
     const uri = String(dataUri ?? '')
     if (!uri) {
       clearAvatarImage(profileDir(), IMAGE_NAME)
+      setConfig({ profile: { ...profileSection(), customSpecOnly: true } })
       return ''
     }
-    return writeAvatarImage(profileDir(), IMAGE_NAME, uri)
+    const saved = writeAvatarImage(profileDir(), IMAGE_NAME, uri)
+    if (saved) {
+      const sec = { ...profileSection() }
+      if ('customSpecOnly' in sec) {
+        delete sec.customSpecOnly
+        setConfig({ profile: sec })
+      }
+    }
+    return saved
   })
 }

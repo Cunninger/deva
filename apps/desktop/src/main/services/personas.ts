@@ -432,6 +432,10 @@ export function ensureSeededPersonas(): void {
     base.seededPrompt && typeof base.seededPrompt === 'object'
       ? { ...(base.seededPrompt as Record<string, string>) }
       : {}
+  const seededAvatar: Record<string, boolean> =
+    base.seededAvatar && typeof base.seededAvatar === 'object'
+      ? { ...(base.seededAvatar as Record<string, boolean>) }
+      : {}
   const hadLegacyGuard = base.seededGeneral === true
   if (hadLegacyGuard) seeded.general = true // 旧守卫位 → 视 general 已种入（不再重种 / 不改现有显示名）
 
@@ -449,6 +453,25 @@ export function ensureSeededPersonas(): void {
             /* 写失败：下次启动再试 */
           }
         }
+      }
+      // 默认头像图片升级：未种过新默认图且用户未上传自定义图时自动落盘（旧亮底色一并收敛为暗曜石底）。
+      if (def.avatarImage && !seededAvatar[def.id]) {
+        const cur = getPersona(def.id)
+        if (cur) {
+          if (!readAvatarImage(def.id)) {
+            writeAvatarImage(def.id, def.avatarImage)
+          }
+          if (cur.avatar.includes('8a38f5') || cur.avatar.includes('3AD9C7') || cur.avatar.includes('3ad9c7')) {
+            const nextAvatar = cur.avatar.replace(/8a38f5|3AD9C7/gi, '141418')
+            try {
+              writeFileAtomic(personaFile(def.id), composePersonaMd({ ...cur, avatar: nextAvatar }))
+            } catch {
+              /* 写失败：下次启动再试 */
+            }
+          }
+        }
+        seededAvatar[def.id] = true
+        changed = true
       }
       // 已种过（或被用户删除）→ 绝不复活；只在默认提示词有新版时尝试跟随。
       if (seededPrompt[def.id] === target) continue
@@ -468,6 +491,10 @@ export function ensureSeededPersonas(): void {
       prompt: def.prompt,
       enabled: def.enabled
     })
+    if (def.avatarImage) {
+      writeAvatarImage(def.id, def.avatarImage)
+      seededAvatar[def.id] = true
+    }
     seeded[def.id] = true
     seededPrompt[def.id] = target
     changed = true
@@ -480,7 +507,7 @@ export function ensureSeededPersonas(): void {
   const after = getConfig().personas
   const merged = after && typeof after === 'object' ? (after as Record<string, unknown>) : {}
   delete merged.seededGeneral // 迁移后去掉历史键（已并入 seeded）
-  setConfig({ personas: { ...merged, seeded, seededPrompt } })
+  setConfig({ personas: { ...merged, seeded, seededPrompt, seededAvatar } })
 }
 
 /** 提示词指纹：统一换行、去首尾空白后取 sha256（落盘时正文本就 trim 过，读回来可直接比）。 */

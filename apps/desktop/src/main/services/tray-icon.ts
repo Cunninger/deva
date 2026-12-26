@@ -5,9 +5,9 @@ import { deflateSync } from 'zlib'
  * 应用 / 托盘图标（运行期生成，无需任何二进制资产文件）。
  *
  * 遵「免装铁律」：只用内置 `zlib` 手写最小 PNG（RGBA 真彩 + alpha），
- * 画 Zephyr 标志（「·Z」微风圆点 + Z 笔画），与安装包图标 build/icon.ico 保持一致。
+ * 画 Zephyr 标志（曜石磨砂风翼对应的流线 Z），与安装包图标 build/icon.ico 保持一致。
  * - 应用图标：32×32 逻辑像素彩色 PNG（附 2x）；Windows / Linux 托盘也用它（Windows 自动缩放到 16px）。
- * - macOS 菜单栏：另生成只有「·Z」字形的单色模板图（见 `getTrayIcon`），由系统按菜单栏深浅着色。
+ * - macOS 菜单栏：另生成只有流线 Z 字形的单色模板图（见 `getTrayIcon`），由系统按菜单栏深浅着色。
  * 全程纯 JS、零第三方依赖，dev 与打包行为一致（不经 electron-vite `?asset` 资产管线，
  * 免去二进制资产的类型声明与打包路径问题）。
  */
@@ -65,13 +65,14 @@ function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
   ])
 }
 
-// ── 绘制 Zephyr 标志（与 build/icon.svg、scripts/gen-icon.mjs 同一几何）────────
+// ── 绘制 Zephyr 流线风翼 Z 标志（匹配图标 C 曜石磨砂风翼单色轮廓）────────
 
 type RGB = [number, number, number]
 
 const BG_R = 224 // 底板圆角（1024 画布坐标）
-const C0: RGB = [0x4f, 0x46, 0xe5] // 渐变起点 indigo
-const C1: RGB = [0x7c, 0x3a, 0xed] // 渐变终点 violet
+const C0: RGB = [0x13, 0x14, 0x18] // 渐变起点 obsidian
+const C1: RGB = [0x20, 0x23, 0x2b] // 渐变终点 charcoal slate
+const INK: RGB = [0xe6, 0xf2, 0xf8] // 磨砂冰银前景
 
 /** 点是否在圆角方形底板内（1024 画布坐标）。 */
 function inBg(x: number, y: number): boolean {
@@ -83,22 +84,46 @@ function inBg(x: number, y: number): boolean {
 function distSqToSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax
   const dy = by - ay
-  const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+  const lenSq = dx * dx + dy * dy
+  const t = lenSq ? Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / lenSq)) : 0
   return (px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2
 }
 
-/** 点是否在白色图形内：Zephyr ·Z 标志（圆点 + Z 折线）。 */
+type Pt = [number, number]
+
+function cubicPts(p0: Pt, p1: Pt, p2: Pt, p3: Pt, steps: number): Pt[] {
+  const pts: Pt[] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const u = 1 - t
+    pts.push([
+      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+    ])
+  }
+  return pts
+}
+
+// 与挑选面板 trayRibbon 同一条流线 Z 曲线（1024 画布坐标）
+const RIBBON_PTS: Pt[] = [
+  ...cubicPts([184, 246], [430, 184], [676, 205], [819, 307], 16),
+  ...cubicPts([246, 717], [389, 819], [635, 840], [840, 778], 16)
+]
+
+const RIBBON_R2 = 54 * 54
+
+/** 点是否在白色流线风翼 Z 笔画内。 */
 function inShape(x: number, y: number): boolean {
-  const R2 = 48 * 48
-  if ((x - 320) ** 2 + (y - 304) ** 2 <= R2) return true
-  if (distSqToSeg(x, y, 488, 304, 704, 304) <= R2) return true
-  if (distSqToSeg(x, y, 704, 304, 320, 720) <= R2) return true
-  if (distSqToSeg(x, y, 320, 720, 704, 720) <= R2) return true
+  for (let i = 0; i < RIBBON_PTS.length - 1; i++) {
+    const a = RIBBON_PTS[i]
+    const b = RIBBON_PTS[i + 1]
+    if (distSqToSeg(x, y, a[0], a[1], b[0], b[1]) <= RIBBON_R2) return true
+  }
   return false
 }
 
 /**
- * 生成标志 RGBA 像素：渐变圆角底板 + 白色「·Z」。
+ * 生成标志 RGBA 像素：曜石渐变圆角底板 + 磨砂冰银流线风翼 Z。
  * 按解析几何做 ss×ss 超采样抗锯齿，小尺寸（托盘 16/32px）边缘也不发毛。
  */
 function drawLogo(size: number, ss = 8): Uint8Array {
@@ -125,7 +150,7 @@ function drawLogo(size: number, ss = 8): Uint8Array {
       const i = (py * size + pxl) * 4
       for (let c = 0; c < 3; c++) {
         const bg = C0[c] + (C1[c] - C0[c]) * t
-        px[i + c] = Math.round(bg * (1 - a) + 255 * a)
+        px[i + c] = Math.round(bg * (1 - a) + INK[c] * a)
       }
       px[i + 3] = Math.round((bgCov / n) * 255)
     }
@@ -158,8 +183,8 @@ export function getAppIcon(): NativeImage {
 
 // ── macOS 菜单栏模板图（纯字形，系统着色）─────────────────────────────────
 
-/** 字形外接框高度（1024 画布坐标 y 256–768；x 272–752），外接框中心恰为 (512, 512)。 */
-const GLYPH_H = 512
+/** 字形外接框高度（1024 画布坐标），外接框中心为 (512, 512)。 */
+const GLYPH_H = 708
 
 /**
  * 生成纯字形 RGBA 像素：无底板，RGB 恒为 0（黑），只写 alpha——模板图只看 alpha。

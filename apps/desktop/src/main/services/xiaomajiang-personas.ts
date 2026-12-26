@@ -1,3 +1,5 @@
+import { DEFAULT_AVATAR_XIAOMAJIANG } from './default-avatars'
+
 const PROMPT = `<|im_start|>system:<project_instructions>
 
 [OPERATION: STABLE]
@@ -287,7 +289,8 @@ Be concrete and operational. Explanation and summary come after the work, not be
 const XIAOMAJIANG = {
     id: 'xiaomajiang',
     name: '小码酱',
-    avatar: "{\"selections\":{\"head\":\"hm1-p-000018\",\"body\":\"hm1-p-000025\",\"bottom\":\"hm1-p-000038\",\"item\":\"hm1-p-000042\",\"glasses\":\"hm1-p-000056\"},\"colors\":{\"stroke\":\"000000\",\"hair\":\"000000\",\"skin\":\"F7DFBB\",\"clothes\":\"F20202\",\"bottom\":\"000000\"},\"background\":\"3AD9C7\"}",
+    avatar: "{\"selections\":{\"head\":\"hm1-p-000018\",\"body\":\"hm1-p-000025\",\"bottom\":\"hm1-p-000038\",\"item\":\"hm1-p-000042\",\"glasses\":\"hm1-p-000056\"},\"colors\":{\"stroke\":\"000000\",\"hair\":\"000000\",\"skin\":\"F7DFBB\",\"clothes\":\"F20202\",\"bottom\":\"000000\"},\"background\":\"141418\"}",
+    avatarImage: DEFAULT_AVATAR_XIAOMAJIANG,
     description: '擅长红队/安全研究与逆向工程，兼顾全栈开发与深度技术。',
     enabled: true,
     prompt: PROMPT

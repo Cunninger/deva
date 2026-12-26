@@ -20,22 +20,20 @@ export function ConnectArt({ state = 'idle' }: { state?: ArtState }): React.JSX.
     <svg className="art" viewBox="0 0 230 130" aria-hidden>
       <defs>
         <linearGradient id={pc} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4F46E5" />
-          <stop offset="1" stopColor="#6D3FE8" />
+          <stop offset="0" stopColor="#171920" />
+          <stop offset="1" stopColor="#262934" />
         </linearGradient>
         <linearGradient id={ph} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#F472B6" />
           <stop offset="1" stopColor="#E0479E" />
         </linearGradient>
       </defs>
-      {/* 电脑：屏幕 + 底座，屏幕中间是标志「·Z」（同 build/icon.svg，1024 坐标缩小放进屏幕中心 (62, 53)）。 */}
+      {/* 电脑：屏幕 + 底座，屏幕中间是流线风翼 Z（匹配图标 C 单色轮廓，放进屏幕中心 (62, 53)）。 */}
       <rect x="6" y="14" width="112" height="78" rx="16" fill={`url(#${pc})`} />
       <rect x="48" y="96" width="28" height="6" rx="3" fill={`url(#${pc})`} opacity=".55" />
-      <g transform="translate(32.3 23.3) scale(.058)" fill="#fff">
-        <circle cx="320" cy="304" r="48" fill="#fff" />
+      <g transform="translate(32.3 23.3) scale(.058)" fill="none">
         <path
-          d="M488 304 H704 L320 720 H704"
-          fill="none"
+          d="M184 246 C430 184 676 205 819 307 L246 717 C389 819 635 840 840 778"
           stroke="#fff"
           strokeWidth="96"
           strokeLinecap="round"
