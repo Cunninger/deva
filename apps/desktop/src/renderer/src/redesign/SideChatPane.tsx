@@ -3,6 +3,7 @@ import { ArrowUp, MessageSquareQuote, Square, Trash2, X } from 'lucide-react'
 import type { SideChatMessage } from '../../../shared/chat-protocol'
 import { Markdown } from '../features/chat/Markdown'
 import { useI18n } from '../i18n/i18n'
+import { isSendShortcut, useSendKeyMode } from '../theme/sendKeyMode'
 import { hasUsableModel, useModels } from '../store/models'
 import { quotePlain, withQuote } from './ConvMessage'
 import { QuoteCard } from './QuoteCard'
@@ -309,6 +310,7 @@ export function SideChatPane({
   hidden?: boolean
 }): React.JSX.Element | null {
   const { t } = useI18n()
+  const sendKeyMode = useSendKeyMode()
   const { thread, focusNonce, close, clear, setQuote, setDraft, send, stop } = controller
 
   const [width, setWidth] = useState<number>(() => loadLayout().sideChatWidth ?? SIDECHAT_DEFAULT)
@@ -496,7 +498,7 @@ export function SideChatPane({
                     return
                   }
                 }
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === 'Enter' && isSendShortcut(e, sendKeyMode)) {
                   e.preventDefault()
                   if (canSend) {
                     stickRef.current = true

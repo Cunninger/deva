@@ -1,0 +1,168 @@
+/*
+ * 快捷键设置页样式（shortcuts-settings.css）。
+ * 复用 devin-settings.css 的卡片结构，补充键帽、录制框与快捷键速查表样式。
+ */
+
+.sk-kbd-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sk-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.sk-recorder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sk-record-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 148px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-inset);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.sk-record-btn:hover {
+  background: var(--bg-hover);
+}
+
+.sk-record-btn.is-recording {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.sk-record-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sk-clear-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sk-clear-btn:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.sk-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px 13px;
+  border-top: 1px solid var(--border);
+}
+
+.sk-preset {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.sk-preset:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.sk-preset.is-active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.sk-preset:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sk-status {
+  padding: 8px 16px 11px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.sk-status.is-error {
+  color: var(--danger);
+}
+
+.sk-status.is-ok {
+  color: var(--success);
+}
+
+.sk-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sk-table__group th {
+  padding: 10px 16px 6px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fg-subtle);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.sk-table__row td {
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--border);
+}
+
+.sk-table__row:last-child td {
+  border-bottom: 0;
+}
+
+.sk-table__keys {
+  text-align: right;
+  white-space: nowrap;
+}
