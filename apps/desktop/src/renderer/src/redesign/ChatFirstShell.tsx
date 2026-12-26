@@ -706,11 +706,8 @@ export function ChatFirstShell(): React.JSX.Element {
   }, [])
 
   // 订阅原生菜单 / 主进程下发的 app:command 事件。
-  // NOTE for integrator: remove temporary `(window.deva as any).system` cast once `swarm/desktop-shell` merges.
   useEffect(() => {
-    const onAppCommand = (window.deva as any)?.system?.onAppCommand as
-      | ((cb: (cmd: string) => void) => (() => void) | undefined)
-      | undefined
+    const onAppCommand = window.deva?.system?.onAppCommand
     if (typeof onAppCommand !== 'function') return
     const off = onAppCommand((cmd) => {
       switch (cmd) {
@@ -731,7 +728,7 @@ export function ChatFirstShell(): React.JSX.Element {
       }
     })
     return () => {
-      if (typeof off === 'function') off()
+      off?.()
     }
   }, [])
 

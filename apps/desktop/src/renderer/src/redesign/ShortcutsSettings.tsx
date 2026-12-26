@@ -6,32 +6,11 @@ import './shortcuts-settings.css'
 
 /**
  * 快捷键设置页：发送键模式、全局唤起快捷键录制器、快捷键速查表。
- * NOTE for integrator: remove temporary `(window.deva as any).system` bridge casts once
- * `swarm/desktop-shell` exposes typed `window.deva.system`.
  */
 
 const PRESET_ACCELERATORS = IS_MAC
   ? ['CommandOrControl+Shift+Space', 'Alt+Space', 'CommandOrControl+Shift+Z']
   : ['CommandOrControl+Shift+Space', 'Alt+Shift+Space', 'CommandOrControl+Shift+Z']
-
-function getSystemBridge(): {
-  getGlobalShortcut?: () => Promise<unknown>
-  setGlobalShortcut?: (accelerator: string | null) => Promise<unknown>
-} | null {
-  // Temporary bridge cast until swarm/desktop-shell merges typed window.deva.system
-  const sys = (window.deva as any)?.system
-  return sys && typeof sys === 'object' ? sys : null
-}
-
-function extractAccelerator(res: unknown): string {
-  if (typeof res === 'string') return res
-  if (res && typeof res === 'object') {
-    const obj = res as Record<string, unknown>
-    if (typeof obj.accelerator === 'string') return obj.accelerator
-    if (typeof obj.shortcut === 'string') return obj.shortcut
-  }
-  return ''
-}
 
 function formatAcceleratorTokens(accel: string): string[] {
   if (!accel) return []
@@ -81,8 +60,8 @@ export function ShortcutsSettings(): React.JSX.Element {
   const [globalShortcut, setGlobalShortcut] = useState('')
   const [recording, setRecording] = useState(false)
   const [bridgeAvailable, setBridgeAvailable] = useState<boolean>(() => {
-    const sys = getSystemBridge()
-    return Boolean(sys?.getGlobalShortcut && sys?.setGlobalShortcut)
+    const sys = window.deva?.system
+    return typeof sys?.getGlobalShortcut === 'function' && typeof sys?.setGlobalShortcut === 'function'
   })
   const [status, setStatus] = useState<{ kind: 'idle' | 'ok' | 'error'; text: string }>({
     kind: 'idle',
@@ -90,17 +69,18 @@ export function ShortcutsSettings(): React.JSX.Element {
   })
 
   useEffect(() => {
-    const sys = getSystemBridge()
-    if (!sys?.getGlobalShortcut) {
+    const sys = window.deva?.system
+    if (typeof sys?.getGlobalShortcut !== 'function') {
       setBridgeAvailable(false)
       return
     }
     let alive = true
-    void Promise.resolve(sys.getGlobalShortcut())
+    void sys
+      .getGlobalShortcut()
       .then((res) => {
         if (!alive) return
         setBridgeAvailable(true)
-        setGlobalShortcut(extractAccelerator(res))
+        setGlobalShortcut(res.accelerator ?? '')
       })
       .catch(() => {
         if (alive) setStatus({ kind: 'error', text: t('settings.shortcuts.globalError') })
@@ -111,21 +91,19 @@ export function ShortcutsSettings(): React.JSX.Element {
   }, [t])
 
   const applyGlobalShortcut = async (next: string): Promise<void> => {
-    const sys = getSystemBridge()
-    if (!sys?.setGlobalShortcut) {
+    const sys = window.deva?.system
+    if (typeof sys?.setGlobalShortcut !== 'function') {
       setBridgeAvailable(false)
       return
     }
     try {
       const res = await sys.setGlobalShortcut(next || null)
-      const obj = res && typeof res === 'object' ? (res as Record<string, unknown>) : null
-      if (obj && obj.ok === false) {
-        const msg = typeof obj.error === 'string' && obj.error ? obj.error : t('settings.shortcuts.globalConflict')
+      if (res.ok === false) {
+        const msg = res.error ? res.error : t('settings.shortcuts.globalConflict')
         setStatus({ kind: 'error', text: msg })
         return
       }
-      const saved = obj ? extractAccelerator(obj) : next
-      setGlobalShortcut(saved || next)
+      setGlobalShortcut(res.accelerator || next)
       setStatus({
         kind: 'ok',
         text: next ? t('settings.shortcuts.globalSaved') : t('settings.shortcuts.globalCleared')
