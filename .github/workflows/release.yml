@@ -1,27 +1,89 @@
-# 有新的 v* tag 时打包 Windows（exe 安装包 + zip 便携版）/ macOS 安装包 / Linux（AppImage + deb），传到对应的 GitHub Release，并按提交自动生成版本说明。
-# 发版前先改 apps/desktop/package.json 的 version 并提交，然后二选一：
-#  - 在 GitHub 网页上新建 Release（顺带建 tag）并直接发布：CI 几分钟后传上安装包、把自动生成的说明接在
-#    网页上写的说明后面（没写就只有自动生成的）。之后随时可以在网页上改说明。
-#    安装包传完之前，应用里「检查更新」不会提示这个版本。
-#  - 本地 git tag v<version> && git push origin v<version>：CI 建成草稿 Release，检查 / 改写说明后再点
-#    「Publish release」；发布前对外不可见。（网页上「Save draft」不会建 tag，触发不了 CI，所以要先审再发只能走这条。）
-# 本地预览版本说明：node .github/scripts/release-notes.mjs v<version> HEAD
-# 只想试打包（比如改了打包配置）：在 Actions 页选 Release →「Run workflow」，各平台的包作为 artifact 留在本次运行里，
-# 不建 Release、不校验版本。
+# 推送到 main 或新打 v* tag 时自动完成类型检查、全平台打包（Windows exe/zip、macOS arm64/x64 dmg、Linux AppImage/deb），
+# 上传产物并原子发布为 GitHub Release（自动按提交生成双语版本说明）。
+#
+# 版本策略（由 .github/scripts/next-version.mjs 在构建时计算，不向 main 回推机器人提交）：
+# - 推送 main：若 HEAD 尚无 v* tag，取 apps/desktop/package.json 与最新正式 tag + 1 patch 中的较大值（首发 v0.2.0）。
+# - 推送 v* tag：直接按 tag 版本打包发布。
+# - 手动「Run workflow」：可指定版本号，也可取消勾选 publish 仅试打包留存 artifact。
+#
+# 本地预览版本说明：node .github/scripts/release-notes.mjs v0.2.0 HEAD
 name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: '构建完成后正式发布 GitHub Release（取消勾选则仅试打包）'
+        type: boolean
+        default: true
+      version:
+        description: '手动指定版本号（如 0.3.0，留空则自动计算下一版本）'
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
+# 同一时间只跑一条发版流水线，避免并发推送抢占同一版本号或中断上传
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    name: prepare
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.meta.outputs.should_build }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: 拉取全部远程 tag
+        run: git fetch --tags --force origin
+
+      - name: 计算本次发布版本
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: node .github/scripts/next-version.mjs
+
+      - uses: pnpm/action-setup@v4
+        if: steps.meta.outputs.should_build == 'true'
+
+      - uses: actions/setup-node@v5
+        if: steps.meta.outputs.should_build == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖（跳过 Electron 二进制）
+        if: steps.meta.outputs.should_build == 'true'
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+        run: pnpm install --frozen-lockfile
+
+      - name: 类型检查
+        if: steps.meta.outputs.should_build == 'true'
+        run: pnpm typecheck
+
   build:
     name: build (${{ matrix.name }})
+    needs: prepare
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -52,17 +114,10 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: 校验 tag 与 package.json 版本一致
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          PKG_VERSION=$(node -p "require('./apps/desktop/package.json').version")
-          if [ "$GITHUB_REF_NAME" != "v$PKG_VERSION" ]; then
-            echo "::error::tag $GITHUB_REF_NAME 与 apps/desktop/package.json 的版本 v$PKG_VERSION 不一致"
-            exit 1
-          fi
-
       - run: pnpm install --frozen-lockfile
+
+      - name: 注入构建版本号
+        run: node .github/scripts/set-version.mjs "${{ needs.prepare.outputs.version }}"
 
       - run: pnpm build
 
@@ -86,40 +141,58 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
-    # 手动「Run workflow」只试打包，不发版
-    if: github.event_name == 'push'
+    needs: [prepare, build]
+    if: needs.prepare.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      # 版本说明要读上一个 tag 以来的提交，得拉完整历史与全部 tag
+      # 版本说明要读上一个 tag（或首发基准）以来的提交，得拉完整历史与全部 tag
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
+      - name: 拉取全部远程 tag
+        run: git fetch --tags --force origin
+
       - name: 生成版本说明
-        run: node .github/scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+        run: node .github/scripts/release-notes.mjs "${{ needs.prepare.outputs.tag }}" "${{ github.sha }}" > release-notes.md
 
       - uses: actions/download-artifact@v4
         with:
           path: release
           merge-multiple: true
 
-      - name: 创建 / 更新 Release
+      - name: 上传产物到草稿 Release
         id: release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Zephyr ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: release/*
           body_path: release-notes.md
           # 网页上已发布的 Release：接在原说明后面，不覆盖网页上写的内容
           append_body: true
-          # 本次新建的 Release 建成草稿，发版人看过说明再手动发布；网页上已发布的不受影响（保持已发布）
+          # 先以草稿上传全部产物，传完后再由下一步原子发布，避免应用检查更新读到半成品
           draft: true
           # v0.2.0-beta.1 这类带连字符的 tag 标为预发布
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(needs.prepare.outputs.tag, '-') }}
 
-      - name: 输出 Release 链接
+      - name: 正式发布 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
         run: |
-          echo "Release：${{ steps.release.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "如果是草稿（本地推 tag 触发的），检查版本说明后在 GitHub 上点「Publish release」发布。" >> "$GITHUB_STEP_SUMMARY"
+          MAKE_LATEST="true"
+          if [[ "$TAG" == *-* ]]; then
+            MAKE_LATEST="false"
+          fi
+          URL=$(gh api --method PATCH "/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" \
+            -f tag_name="${TAG}" \
+            -f target_commitish="${GITHUB_SHA}" \
+            -F draft=false \
+            -f make_latest="${MAKE_LATEST}" \
+            --jq '.html_url')
+          echo "已发布 Release：${URL}" >> "$GITHUB_STEP_SUMMARY"

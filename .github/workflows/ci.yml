@@ -1,10 +1,9 @@
-# PR 与推到 main 时做类型检查 + 构建，挡住编不过的改动。打包与发版仍由 release.yml 负责。
+# PR 与手动触发时做类型检查 + 构建；推送 main 已由 release.yml 的 prepare 阶段执行类型检查并打包发版，避免重复运行。
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -12,13 +12,15 @@
 import { execFileSync } from 'node:child_process'
 
 const REPO_URL = 'https://github.com/Cunninger/deva'
+// 首个 Zephyr 正式版尚无历史 v* tag，从分叉前最后一个上游 0.1.16 提交起算
+const FIRST_RELEASE_BASE = 'b0f0d82'
 
 const GROUPS = [
   { title: '新功能 / New Features', types: ['feat'] },
   { title: '问题修复 / Bug Fixes', types: ['fix'] },
   { title: '其他改进 / Other Improvements', types: ['perf', 'refactor', null] } // null = 没按约定写前缀的提交
 ]
-const SKIP = new Set(['docs', 'style', 'build', 'chore', 'ci', 'test'])
+const SKIP = new Set(['docs', 'style', 'build', 'chore', 'ci', 'test', 'merge'])
 
 const [, , tag, ref = tag] = process.argv
 if (!tag) {
@@ -40,8 +42,18 @@ function previousTag() {
   }
 }
 
+function commitExists(rev) {
+  try {
+    git('cat-file', '-e', `${rev}^{commit}`)
+    return true
+  } catch {
+    return false
+  }
+}
+
 const prev = previousTag()
-const subjects = git('log', '--no-merges', '--pretty=format:%s', prev ? `${prev}..${ref}` : ref)
+const base = prev ?? (commitExists(FIRST_RELEASE_BASE) ? FIRST_RELEASE_BASE : null)
+const subjects = git('log', '--no-merges', '--pretty=format:%s', base ? `${base}..${ref}` : ref)
   .split('\n')
   .filter(Boolean)
 
@@ -61,8 +73,8 @@ for (const [group, items] of buckets) {
 }
 if (!sections.length) sections.push('本版本没有面向用户的改动。 / No user-facing changes in this release.')
 sections.push(
-  prev
-    ? `**完整变更 / Full Changelog**: ${REPO_URL}/compare/${prev}...${tag}`
+  base
+    ? `**完整变更 / Full Changelog**: ${REPO_URL}/compare/${base}...${tag}`
     : `**完整变更 / Full Changelog**: ${REPO_URL}/commits/${tag}`
 )
 console.log(sections.join('\n\n'))
